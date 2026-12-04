@@ -18,7 +18,10 @@ MT5-INTELLIGENCE/
 │   ├── PHASE_1_REPORT.md
 │   ├── ROADMAP.md
 │   ├── INSTALL_AND_RECOVERY.md
-│   └── CHANGELOG.md
+│   ├── CHANGELOG.md
+│   └── contracts/
+│       ├── HISTORY_CONTRACT.md
+│       └── TICK_HISTORY_CONTRACT.md
 ├── scripts/
 │   ├── probe_mt5.py
 │   ├── probe_symbols.py
@@ -49,7 +52,9 @@ MT5-INTELLIGENCE/
 │       ├── candles.py
 │       ├── ticks.py
 │       ├── validator.py
-│       └── adaptive_lookback.py
+│       ├── adaptive_lookback.py
+│       ├── history.py
+│       └── tick_history.py
 ├── mql5/
 │   ├── Experts/
 │   │   └── MT5IntelligenceBridge.mq5
