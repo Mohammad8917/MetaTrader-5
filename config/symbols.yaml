@@ -1,0 +1,5 @@
+# Responsibility: Declare explicit broker-visible symbol names and their canonical project mappings.
+# Scope: Static symbol alias/mapping data only; no MT5 discovery, metadata retrieval, or mapping logic.
+# Version: v1.00
+# Runtime target: Python 3.13.17+
+# Status: Responsibility definition only; schema, consumer, and runtime loading are not implemented.
