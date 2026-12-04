@@ -150,6 +150,8 @@ MT5-INTELLIGENCE/
 │   └── report.py
 └── tests/
     ├── conftest.py
+    ├── test_core.py
+    ├── test_probe.py
     ├── fixtures/
     │   ├── candles_valid.json
     │   ├── candles_gap.json
@@ -170,6 +172,8 @@ MT5-INTELLIGENCE/
     ├── test_single_time_source.py
     ├── mt5/
     │   ├── test_connection.py
+    │   ├── test_market_data.py
+    │   ├── test_symbol_metadata.py
     │   ├── test_symbol_discovery.py
     │   ├── test_timeutil.py
     │   └── test_candles_validator.py
