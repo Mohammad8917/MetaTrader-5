@@ -1,0 +1,6 @@
+-- Responsibility: authoritative initial database migration (version 001).
+-- Scope: define the initial persisted schema; all future schema changes are versioned migrations.
+-- Rule: this migration is the source of truth; storage/schema.sql is a generated snapshot.
+-- Version: v1.00
+-- Runtime target: Python 3.13.17+ (project runtime; SQL itself is not Python).
+-- Status: Responsibility definition only; migration SQL not implemented.
