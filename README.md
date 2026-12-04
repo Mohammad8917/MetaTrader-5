@@ -181,7 +181,9 @@ MT5-INTELLIGENCE/
     │   ├── test_symbol_metadata.py
     │   ├── test_symbol_discovery.py
     │   ├── test_timeutil.py
-    │   └── test_candles_validator.py
+    │   ├── test_candles_validator.py
+    │   ├── test_history.py
+    │   └── test_tick_history.py
     ├── analysis/
     │   ├── test_pivots.py
     │   ├── test_structure.py
@@ -369,9 +371,11 @@ The two history services are separate sibling modules under `mt5/market_data/`. 
 | `core/contracts.py` | Define and validate canonical `Candle` and `Tick` value objects |
 | `core/errors.py` | Define shared typed application errors |
 
-The folder entries for `history.py` and `tick_history.py` describe planned modules until their implementations and dedicated tests are separately authorized and accepted. A tree entry or contract document is not implementation evidence.
+`history.py` and `tick_history.py` now contain separate retrieval implementations, with dedicated deterministic unit tests in `tests/mt5/test_history.py` and `tests/mt5/test_tick_history.py`. Their existence and mocked tests do not constitute live MT5 verification or formal phase acceptance. A Windows terminal/broker smoke test and complete batch evidence are still required.
 
 See [HISTORY_CONTRACT.md](docs/contracts/HISTORY_CONTRACT.md) and [TICK_HISTORY_CONTRACT.md](docs/contracts/TICK_HISTORY_CONTRACT.md).
+
+For the rates API boundary, `history.py` normalizes the project timeframe name and translates it to the fixed numeric identifier expected by the official MT5 Python API. `tick_history.py` exposes the supported MT5 tick-copy flags (`ALL=0`, `INFO=1`, `TRADE=2`).
 
 ## Phase 1 — First 20 Files Verification Status
 
