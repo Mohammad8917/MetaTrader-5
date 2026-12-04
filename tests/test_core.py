@@ -100,6 +100,7 @@ def test_domain_event_normalizes_and_deep_freezes_builtin_payload_containers() -
     assert event.event_id == "id"
     assert event.payload["symbol"] == "EURUSD"
     assert event.payload["nested"]["values"] == (1, 2)
+    assert event.payload["tags"] == frozenset({"market", "tick"})
     with pytest.raises(TypeError):
         event.payload["symbol"] = "XAUUSD"  # type: ignore[index]
     with pytest.raises(TypeError):
@@ -112,6 +113,7 @@ def test_domain_event_normalizes_and_deep_freezes_builtin_payload_containers() -
         {"event_type": ""},
         {"event_type": 4},
         {"event_type": "tick", "event_id": " "},
+        {"event_type": "tick", "event_id": 7},
         {"event_type": "tick", "payload": []},
         {"event_type": "tick", "occurred_at": datetime(2026, 1, 1)},
         {"event_type": "tick", "occurred_at": "not a datetime"},
