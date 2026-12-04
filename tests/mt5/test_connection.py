@@ -1,5 +1,3 @@
-from types import SimpleNamespace
-
 import pytest
 
 from core.errors import MT5OperationError, MT5UnavailableError
@@ -77,7 +75,11 @@ def test_connect_without_path(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_missing_package_and_initialize_failures(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(client_module.importlib, "import_module", lambda _: (_ for _ in ()).throw(ImportError()))
+    monkeypatch.setattr(
+        client_module.importlib,
+        "import_module",
+        lambda _: (_ for _ in ()).throw(ImportError()),
+    )
     with pytest.raises(MT5UnavailableError, match="not installed"):
         MT5Client().connect()
     api = FakeMT5()
@@ -101,6 +103,21 @@ def test_stale_connection_is_shutdown_and_reinitialized(monkeypatch: pytest.Monk
     client._connected = True
     client.connect()
     assert api.shutdowns == 1
+    assert api.initialized == 1
+    assert client.connected
+
+
+def test_stale_connection_recovers_after_health_and_shutdown_errors(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    api = FakeMT5()
+    api.terminal_error = RuntimeError("health check")
+    api.shutdown_error = RuntimeError("stale shutdown")
+    install_api(monkeypatch, api)
+    client = MT5Client()
+    client._api = api  # type: ignore[assignment]
+    client._connected = True
+    client.connect()
     assert api.initialized == 1
     assert client.connected
 
