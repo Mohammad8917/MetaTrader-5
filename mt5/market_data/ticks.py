@@ -7,6 +7,7 @@ Python: 3.13.17+
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
+from numbers import Real
 from typing import Any
 
 from core.contracts import Tick
@@ -35,18 +36,20 @@ def _field(record: Any, key: str, default: Any = _MISSING) -> Any:
 def tick_from_mt5(record: Any) -> Tick:
     try:
         milliseconds = _field(record, "time_msc", None)
-        timestamp_value = (
-            float(milliseconds) / 1000 if milliseconds is not None
-            else float(_field(record, "time"))
-        )
+        if milliseconds is not None:
+            if isinstance(milliseconds, bool) or not isinstance(milliseconds, Real):
+                raise DataValidationError("MT5 tick field 'time_msc' must be a real number")
+            timestamp_value = milliseconds / 1000
+        else:
+            timestamp_value = _field(record, "time")
         volume_real = _field(record, "volume_real", None)
         volume = volume_real if volume_real is not None else _field(record, "volume", 0.0)
         return Tick(
             timestamp=from_epoch_seconds(timestamp_value),
-            bid=float(_field(record, "bid")),
-            ask=float(_field(record, "ask")),
-            last=float(_field(record, "last", 0.0)),
-            volume=float(volume),
+            bid=_field(record, "bid"),
+            ask=_field(record, "ask"),
+            last=_field(record, "last", 0.0),
+            volume=volume,
         )
     except DataValidationError:
         raise
