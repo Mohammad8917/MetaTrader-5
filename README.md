@@ -212,3 +212,42 @@ MT5-INTELLIGENCE/
     └── property/
         ├── test_pivot_no_repaint.py
         └── test_no_lookahead_property.py
+
+## Mandatory Architecture Rules
+
+### 1. MT5-ONLY MARKET DATA
+
+- The connected MetaTrader 5 terminal is the **only permitted source of market data**.
+- Live prices, ticks, candles, symbol metadata, and historical rates MUST be obtained through the MT5 terminal and its MQL5/Python interfaces.
+- External market-data APIs, websites, vendors, feeds, or independent data providers MUST NOT be used.
+- Every analysis, signal, chart, and backtesting component MUST receive market data through the internal MT5 market-data layer.
+- No downstream module may independently fetch market data or establish its own external market-data connection.
+- Local storage and caches are permitted only for data originally obtained from MT5; preserve source and timestamp provenance.
+- If MT5 data is unavailable, stale, or invalid, the system MUST report the condition and stop or mark the affected analysis unavailable. It MUST NOT silently fall back to an external source or fabricate data.
+- Non-market-data services (for example, Telegram notifications) do not become market-data sources and MUST NOT supply prices or candles.
+
+**Required market-data flow:**
+
+Broker server → MetaTrader 5 terminal → MT5 market-data adapter → validated internal data contracts → analysis/backtesting/signals → chart output.
+
+### 2. PYTHON VERSION COMPATIBILITY
+
+- The minimum supported Python version is **Python 3.13.17**.
+- Python **3.13.17 and all later compatible Python 3.x releases** are the target runtime range.
+- Code and dependencies MUST remain compatible with Python 3.13.17.
+- Do not use syntax, standard-library behavior, or dependency versions that require a newer Python version than the declared minimum.
+- The supported Python range MUST be declared consistently in project metadata, installation documentation, and CI configuration.
+- Any dependency that does not support the minimum Python version MUST be rejected or replaced.
+
+### 3. SINGLE RESPONSIBILITY PER FILE
+
+- Every source file MUST have one clearly defined primary responsibility.
+- A file MUST NOT combine unrelated domains, layers, or workflows.
+- Each module MUST expose a cohesive, narrowly scoped interface.
+- Shared contracts and common utilities belong in their designated modules; do not duplicate implementations across files.
+- Cross-module work MUST be delegated through explicit interfaces rather than importing or modifying another module's internal implementation.
+- Tests MUST verify the responsibility and public behavior of their corresponding module.
+- If a file accumulates a second independent responsibility, split it into appropriately named modules and update its imports and tests.
+- File names, module documentation, and tests MUST make the single responsibility clear.
+
+These rules are mandatory for all future implementation, reviews, tests, and refactoring.
