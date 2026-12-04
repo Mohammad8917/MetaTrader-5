@@ -213,6 +213,11 @@ def test_reconnect_policy_delays_and_caps() -> None:
         multiplier=1e308,
     )
     assert huge_policy.delay_for(1000) == 10
+    assert ReconnectPolicy(initial_delay_seconds=0).delay_for(1) == 0
+    assert ReconnectPolicy(max_delay_seconds=0).delay_for(1) == 0
+    assert ReconnectPolicy(
+        initial_delay_seconds=5, max_delay_seconds=3
+    ).delay_for(1) == 3
 
 
 @pytest.mark.parametrize(
