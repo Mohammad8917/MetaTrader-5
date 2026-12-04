@@ -45,10 +45,10 @@ def candle_from_mt5(record: Any) -> Candle:
         timestamp = from_epoch_seconds(_field(record, "time"))
         return Candle(
             timestamp=timestamp,
-            open=float(_field(record, "open")),
-            high=float(_field(record, "high")),
-            low=float(_field(record, "low")),
-            close=float(_field(record, "close")),
+            open=_field(record, "open"),
+            high=_field(record, "high"),
+            low=_field(record, "low"),
+            close=_field(record, "close"),
             tick_volume=_integer_field(record, "tick_volume"),
             spread=_integer_field(record, "spread"),
             real_volume=_integer_field(record, "real_volume"),
