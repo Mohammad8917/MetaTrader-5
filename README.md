@@ -394,3 +394,23 @@ The first 20 implementation files have received their Phase 1 implementation and
 **Important limitation:** automated CI used mocked MT5 calls. A real Windows MetaTrader 5 terminal and broker-session smoke test is still required. Until that evidence is recorded and formally reviewed, Phase 1 is not fully accepted and the next 20-file batch remains blocked.
 
 See [docs/PHASE_1_REPORT.md](docs/PHASE_1_REPORT.md) and [GitHub Actions run #39](https://github.com/Mohammad8917/MetaTrader-5/actions/runs/47322860335).
+
+## MT5 Validation Evidence
+
+Reported MT5 validation results and their evidence limitations are recorded here:
+
+- [MT5 Test Results](docs/validation/MT5_TEST_RESULTS.md)
+- [MT5 Evidence Register](docs/validation/MT5_TEST_EVIDENCE.md)
+
+**Evidence boundary:** The recorded results are user-reported outcomes from a local validation environment. Until raw logs, machine-generated reports, and the exact tested source revision are attached and verified, they are classified as reported evidence rather than independently repository-verified evidence. The continuous stability result is **two hours (7,184 successful reads)**, not six hours. These results do not by themselves constitute implementation-batch acceptance or production-readiness approval.
+
+
+## Frozen Validation Baseline — Do Not Modify
+
+> **FROZEN — DO NOT EDIT, RENAME, MOVE, OR DELETE THE INITIAL 20 CODE FILES OR THE TWO VALIDATION REPORTS WITHOUT FORMAL APPROVAL.**
+
+The 20 initial code files and two MT5 validation reports are recorded as a SHA-pinned baseline in [FROZEN_FILES.md](docs/validation/FROZEN_FILES.md). The register explains the recorded test status, evidence limitations, and controlled unfreeze process.
+
+A pull-request guard rejects changes to these frozen paths, and CODEOWNERS assigns review ownership. **Repository administrators must enable branch protection on `main`, require the `frozen-file-guard` status check, and require Code Owner review** for pull-request enforcement. These repository files alone cannot prevent an administrator or a user with bypass permissions from pushing directly.
+
+**Test-status boundary:** Listed validation runs are recorded as passed, but the reports do not establish independently verified, project-wide final acceptance. The initial 20 code files were described as scaffold in the project specification; freezing the baseline does not certify implementation completeness.
