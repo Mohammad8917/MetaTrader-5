@@ -86,5 +86,5 @@ def test_probe_rejects_unknown_cli_arguments() -> None:
 def test_probe_module_entry_point(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(sys, "argv", ["probe_mt5"])
     with pytest.raises(SystemExit) as exc_info:
-        runpy.run_module("scripts.probe_mt5", run_name="__main__")
+        runpy.run_path("scripts/probe_mt5.py", run_name="__main__")
     assert exc_info.value.code == 2
