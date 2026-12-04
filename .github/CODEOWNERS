@@ -2,26 +2,26 @@
 # Enable "Require review from Code Owners" in the main branch protection rule.
 # The workflow guard independently rejects changes to these paths in pull requests.
 
- /core/__init__.py @Mohammad8917
- /core/contracts.py @Mohammad8917
- /core/errors.py @Mohammad8917
- /core/events.py @Mohammad8917
- /core/status.py @Mohammad8917
- /mt5/__init__.py @Mohammad8917
- /mt5/connection/__init__.py @Mohammad8917
- /mt5/connection/client.py @Mohammad8917
- /mt5/connection/reconnect.py @Mohammad8917
- /mt5/market_data/__init__.py @Mohammad8917
- /mt5/market_data/adaptive_lookback.py @Mohammad8917
- /mt5/market_data/candles.py @Mohammad8917
- /mt5/market_data/ticks.py @Mohammad8917
- /mt5/market_data/timeframes.py @Mohammad8917
- /mt5/market_data/timeutil.py @Mohammad8917
- /mt5/market_data/validator.py @Mohammad8917
- /mt5/symbol_metadata/__init__.py @Mohammad8917
- /mt5/symbol_metadata/discovery.py @Mohammad8917
- /mt5/symbol_metadata/models.py @Mohammad8917
- /scripts/probe_mt5.py @Mohammad8917
- /docs/validation/MT5_TEST_RESULTS.md @Mohammad8917
- /docs/validation/MT5_TEST_EVIDENCE.md @Mohammad8917
- /docs/validation/FROZEN_FILES.md @Mohammad8917
+/core/__init__.py @Mohammad8917
+/core/contracts.py @Mohammad8917
+/core/errors.py @Mohammad8917
+/core/events.py @Mohammad8917
+/core/status.py @Mohammad8917
+/mt5/__init__.py @Mohammad8917
+/mt5/connection/__init__.py @Mohammad8917
+/mt5/connection/client.py @Mohammad8917
+/mt5/connection/reconnect.py @Mohammad8917
+/mt5/market_data/__init__.py @Mohammad8917
+/mt5/market_data/adaptive_lookback.py @Mohammad8917
+/mt5/market_data/candles.py @Mohammad8917
+/mt5/market_data/ticks.py @Mohammad8917
+/mt5/market_data/timeframes.py @Mohammad8917
+/mt5/market_data/timeutil.py @Mohammad8917
+/mt5/market_data/validator.py @Mohammad8917
+/mt5/symbol_metadata/__init__.py @Mohammad8917
+/mt5/symbol_metadata/discovery.py @Mohammad8917
+/mt5/symbol_metadata/models.py @Mohammad8917
+/scripts/probe_mt5.py @Mohammad8917
+/docs/validation/MT5_TEST_RESULTS.md @Mohammad8917
+/docs/validation/MT5_TEST_EVIDENCE.md @Mohammad8917
+/docs/validation/FROZEN_FILES.md @Mohammad8917
