@@ -1,6 +1,6 @@
 # Historical Candle Retrieval Contract
 
-**Status:** Architecture contract — implementation planning only  
+**Status:** Approved implementation contract — code and unit tests added; verification pending  
 **Module:** `mt5/market_data/history.py`  
 **Contract version:** 1.00  
 **Scope:** Historical candle/rate retrieval from the connected MetaTrader 5 terminal  
@@ -48,7 +48,7 @@ The public request MUST select exactly one mode:
 
 No implicit mode selection, invented date, silent count adjustment, or silent symbol/timeframe substitution is allowed.
 
-Datetime-based modes MUST reject naive datetimes and normalize aware values to UTC through `to_utc()`. Timeframe values MUST be normalized through the existing timeframe utility.
+Datetime-based modes MUST reject naive datetimes and normalize aware values to UTC through `to_utc()`. Timeframe values MUST be normalized through the existing timeframe utility. After normalization, the service MUST translate the canonical `Timeframe` member to the corresponding fixed numeric identifier required by the official MT5 Python `copy_rates_*` API. This API-boundary mapping belongs only in `history.py`; `timeframes.py` remains unchanged.
 
 ## 5. Public service shape
 
@@ -120,4 +120,4 @@ Unit tests MUST use deterministic fakes/mocks. A separate Windows live-terminal 
 
 ## 10. Phase gate
 
-This document defines a contract only. It does not create or complete `history.py`, run tests, or accept a phase. Implementation, dedicated tests, README/test mapping, and live-terminal evidence require separate authorization and review.
+This contract governs the implementation in `history.py` and its dedicated unit tests. Test execution, measured coverage, live-terminal evidence, and formal phase acceptance remain separate verification gates.
