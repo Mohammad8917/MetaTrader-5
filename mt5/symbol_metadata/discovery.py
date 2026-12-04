@@ -22,9 +22,9 @@ class SymbolDiscovery:
         raw = self._client.call("symbol_info", requested_name)
         try:
             return SymbolMetadata(
-                name=str(getattr(raw, "name")),
-                digits=getattr(raw, "digits"),
-                point=getattr(raw, "point"),
+                name=str(raw.name),
+                digits=raw.digits,
+                point=raw.point,
                 trade_tick_size=getattr(raw, "trade_tick_size", 0.0) or 0.0,
                 trade_contract_size=getattr(raw, "trade_contract_size", 0.0) or 0.0,
                 currency_base=getattr(raw, "currency_base", "") or "",
