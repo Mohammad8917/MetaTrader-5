@@ -9,6 +9,9 @@ description = "MT5-only market data and analysis infrastructure"
 requires-python = ">=3.13.17"
 dependencies = []
 
+[project.scripts]
+mt5-probe = "scripts.probe_mt5:main"
+
 [project.optional-dependencies]
 mt5 = [
   "MetaTrader5>=5.0.45; platform_system == 'Windows'",
@@ -21,7 +24,7 @@ dev = [
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["core*", "mt5*"]
+include = ["core*", "mt5*", "scripts*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
