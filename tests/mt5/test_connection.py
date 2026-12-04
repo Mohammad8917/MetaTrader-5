@@ -1,8 +1,8 @@
 import pytest
 
+import mt5.connection.client as client_module
 from core.errors import MT5OperationError, MT5UnavailableError
 from mt5.connection import MT5Client, ReconnectPolicy
-import mt5.connection.client as client_module
 
 
 class FakeMT5:
