@@ -49,6 +49,9 @@ def test_discover_rejects_invalid_mt5_metadata() -> None:
     client = FakeClient({"symbol_info": SimpleNamespace(name="EURUSD", digits=5)})
     with pytest.raises(DataValidationError):
         SymbolDiscovery(client).discover("EURUSD")
+    client = FakeClient({"symbol_info": SimpleNamespace(name=None, digits=5, point=0.1)})
+    with pytest.raises(DataValidationError):
+        SymbolDiscovery(client).discover("EURUSD")
     client = FakeClient({"symbol_info": None})
     with pytest.raises(DataValidationError):
         SymbolDiscovery(client).discover("EURUSD")
