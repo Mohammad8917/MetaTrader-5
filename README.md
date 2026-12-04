@@ -251,3 +251,22 @@ Broker server → MetaTrader 5 terminal → MT5 market-data adapter → validate
 - File names, module documentation, and tests MUST make the single responsibility clear.
 
 These rules are mandatory for all future implementation, reviews, tests, and refactoring.
+
+## Mandatory 20-File Phase Gate
+
+Development MUST proceed in sequential batches of **no more than 20 implementation files**. The final approved project tree is the source of truth for file selection and placement.
+
+### Required gate before starting the next batch
+
+- Complete the current batch of up to 20 files before starting any file in the next batch.
+- Complete and run the tests for every file and all affected integrations in the current batch.
+- The current batch MUST NOT be accepted unless **100% of the required tests pass**. No unresolved failures, skipped required tests, or unexplained expected failures are permitted.
+- Provide verifiable evidence for the result: test commands, environment and Python version, complete test output, coverage report, static/type/lint checks where configured, and a traceable mapping from requirements and files to their tests.
+- Review architecture compliance, MT5-only market-data provenance, Python 3.13.17 minimum compatibility, single responsibility per file, dependency boundaries, and regressions against previously accepted batches.
+- Critical behavior and failure paths MUST have explicit tests. Any uncovered requirement, unverified behavior, or missing evidence means the batch is NOT approved.
+- Record the batch result and evidence in the project documentation before proceeding.
+
+**Hard stop:** The next 20-file batch is strictly prohibited until the current batch has passed all required checks and its evidence has been reviewed and explicitly accepted. If any check fails or evidence is incomplete, stop, fix the current batch, and repeat the verification.
+
+The quality target is a rigorous, independently verifiable, world-class engineering standard. A passing test suite is evidence against the defined requirements; it MUST NOT be represented as mathematical proof that the software is defect-free.
+
