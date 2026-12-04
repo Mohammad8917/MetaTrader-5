@@ -15,6 +15,7 @@ MT5-INTELLIGENCE/
 │   ├── PROJECT_SPECIFICATION.md
 │   ├── PHASE_0_DECISION_REGISTER.md
 │   ├── PHASE0_REPORT.md
+│   ├── PHASE_1_REPORT.md
 │   ├── ROADMAP.md
 │   ├── INSTALL_AND_RECOVERY.md
 │   └── CHANGELOG.md
@@ -149,6 +150,8 @@ MT5-INTELLIGENCE/
 │   └── report.py
 └── tests/
     ├── conftest.py
+    ├── test_core.py
+    ├── test_probe.py
     ├── fixtures/
     │   ├── candles_valid.json
     │   ├── candles_gap.json
@@ -169,6 +172,8 @@ MT5-INTELLIGENCE/
     ├── test_single_time_source.py
     ├── mt5/
     │   ├── test_connection.py
+    │   ├── test_market_data.py
+    │   ├── test_symbol_metadata.py
     │   ├── test_symbol_discovery.py
     │   ├── test_timeutil.py
     │   └── test_candles_validator.py
@@ -230,7 +235,22 @@ MT5-INTELLIGENCE/
 
 Broker server → MetaTrader 5 terminal → MT5 market-data adapter → validated internal data contracts → analysis/backtesting/signals → chart output.
 
-### 2. PYTHON VERSION COMPATIBILITY
+### 2. BROKER-AGNOSTIC MT5 COMPATIBILITY
+
+- The system MUST be designed to work with different brokers that provide a compatible MetaTrader 5 terminal and API; it MUST NOT be hard-coded to one broker, broker server, account, or symbol naming convention.
+- **MT5 remains the only permitted market-data interface.** Broker-agnostic support MUST NOT introduce external market-data APIs, websites, vendors, feeds, or independent data providers.
+- Brokers that do not provide a compatible MetaTrader 5 terminal/API are outside the supported scope.
+- Broker-, server-, account-, terminal-, and symbol-specific differences MUST be discovered at runtime or supplied through explicit configuration and represented through dedicated, narrowly scoped adapters/contracts.
+- Symbol discovery and canonical mapping MUST handle broker-specific symbol names, prefixes, suffixes, and availability. The system MUST NOT assume that the same instrument has an identical symbol name across brokers.
+- Symbol metadata MUST be obtained from MT5 and validated, including applicable fields such as digits, point, tick size, tick value, contract size, volume minimum/maximum/step, trade mode, and trading sessions. Missing or inconsistent metadata MUST be reported; it MUST NOT be silently guessed.
+- Time handling MUST account for broker-server timestamps, timezone differences, daylight-saving transitions, session boundaries, and market closures. UTC/local-time assumptions MUST NOT be hard-coded to one broker.
+- Analysis, signals, risk-related calculations, charting, and backtesting MUST consume normalized internal contracts. They MUST NOT contain broker-specific constants or directly interpret raw broker responses.
+- Terminal paths, server selection, and connection settings MUST be configurable. Credentials and secrets MUST NOT be hard-coded or committed.
+- Unsupported broker features, unavailable symbols, and incompatible terminal/API versions MUST produce explicit, actionable errors or capability status. Silent fallback, fabricated metadata, and misleading compatibility claims are prohibited.
+- Broker compatibility MUST be verified through a repeatable conformance test suite covering each claimed broker/terminal combination and relevant account type. Maintain a documented compatibility matrix with tested broker, server/environment, terminal/API version, test date, and result.
+- **Designing for broker independence is not proof of universal compatibility.** The project MUST claim compatibility only for broker/terminal combinations that have actually passed the documented verification. Untested brokers remain unverified.
+
+### 3. PYTHON VERSION COMPATIBILITY
 
 - The minimum supported Python version is **Python 3.13.17**.
 - Python **3.13.17 and all later compatible Python 3.x releases** are the target runtime range.
@@ -239,7 +259,7 @@ Broker server → MetaTrader 5 terminal → MT5 market-data adapter → validate
 - The supported Python range MUST be declared consistently in project metadata, installation documentation, and CI configuration.
 - Any dependency that does not support the minimum Python version MUST be rejected or replaced.
 
-### 3. SINGLE RESPONSIBILITY PER FILE
+### 4. SINGLE RESPONSIBILITY PER FILE
 
 - Every source file MUST have one clearly defined primary responsibility.
 - A file MUST NOT combine unrelated domains, layers, or workflows.
@@ -276,7 +296,7 @@ The quality target is a rigorous, independently verifiable, world-class engineer
 
 The initial creation of a file, its directory entry, a module docstring, type declarations, interfaces, placeholders, or basic scaffolding does **NOT** mean that the file is implemented or complete.
 
-- The first 20 files currently created in the repository are an **initial skeleton/scaffold only**. They MUST be treated as incomplete until their assigned responsibilities are fully implemented.
+- The first 20 files were originally created as an **initial skeleton/scaffold**. Their implementation has since been completed to the extent recorded in the Phase 1 report; final phase acceptance remains conditional on live MT5 terminal/broker integration evidence.
 - Every file MUST be completed against its documented responsibility, project contracts, error conditions, and integration requirements before its batch can be approved.
 - A file MUST NOT be marked complete merely because it exists, imports successfully, contains placeholder methods, or has a declared version and responsibility.
 - Implementation completion requires working behavior, appropriate validation and error handling, documentation, and passing unit/integration tests relevant to that file.
@@ -307,3 +327,19 @@ Any file found to contain accumulated or unrelated responsibilities FAILS the ar
 - All required tests MUST pass (100% pass rate), with no skipped required tests or unresolved failures. Meeting the coverage target does not compensate for failing tests or missing requirements.
 - A batch is NOT approved if measured coverage is below 95%, if the report is missing, or if uncovered critical behavior remains. Coverage above 99% is acceptable and MUST NOT be artificially reduced.
 - Coverage is a verification metric, not proof of correctness. Test quality, requirement traceability, architecture review, and integration evidence remain mandatory.
+
+
+## Phase 1 — First 20 Files Verification Status
+
+The first 20 implementation files have received their Phase 1 implementation and automated verification.
+
+- **78/78 tests passed** on Python 3.13.17 and Python 3.14.10.
+- **100.00% statement/line coverage**: 502 statements measured, 0 missed.
+- **100.00% branch coverage**: 156 branches measured, 0 partial.
+- Ruff lint checks passed.
+- The installed `mt5-probe --help` command smoke test passed.
+- All 20 files were re-read and verified to declare one responsibility, version `v1.00`, and Python compatibility `3.13.17+`.
+
+**Important limitation:** automated CI used mocked MT5 calls. A real Windows MetaTrader 5 terminal and broker-session smoke test is still required. Until that evidence is recorded and formally reviewed, Phase 1 is not fully accepted and the next 20-file batch remains blocked.
+
+See [docs/PHASE_1_REPORT.md](docs/PHASE_1_REPORT.md) and [GitHub Actions run #39](https://github.com/Mohammad8917/MetaTrader-5/actions/runs/47322860335).

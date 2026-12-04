@@ -1,6 +1,6 @@
-"""Canonical timeframe identifiers and validation.
+"""Canonical MT5 timeframe identifiers and normalization.
 
-Responsibility: normalize timeframe names without fetching market data.
+Responsibility: normalize timeframe names without fetching or interpreting market data.
 Version: v1.00
 Python: 3.13.17+
 """
@@ -32,7 +32,11 @@ class Timeframe(StrEnum):
 
 
 def normalize_timeframe(value: str | Timeframe) -> Timeframe:
+    if isinstance(value, Timeframe):
+        return value
+    if not isinstance(value, str):
+        raise ValueError(f"Unsupported MT5 timeframe: {value!r}")
     try:
-        return value if isinstance(value, Timeframe) else Timeframe(value.upper())
-    except (AttributeError, ValueError) as exc:
+        return Timeframe(value.strip().upper())
+    except ValueError as exc:
         raise ValueError(f"Unsupported MT5 timeframe: {value!r}") from exc

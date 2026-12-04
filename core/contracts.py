@@ -1,14 +1,38 @@
-"""Immutable data contracts shared across application layers.
+"""Immutable, validated value objects shared by application layers.
 
-Responsibility: define canonical, validated market-data value objects only.
+Responsibility: define canonical market-data contracts and validate their values.
 Version: v1.00
 Python: 3.13.17+
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from math import isfinite
+from numbers import Integral, Real
+
+
+def _finite_number(value: object, field_name: str) -> float:
+    if isinstance(value, bool) or not isinstance(value, Real):
+        raise ValueError(f"{field_name} must be a real number")
+    result = float(value)
+    if not isfinite(result):
+        raise ValueError(f"{field_name} must be finite")
+    return result
+
+
+def _non_negative_integer(value: object, field_name: str) -> int:
+    if isinstance(value, bool) or not isinstance(value, Integral) or value < 0:
+        raise ValueError(f"{field_name} must be a non-negative integer")
+    return int(value)
+
+
+def _utc_datetime(value: object, field_name: str) -> datetime:
+    if not isinstance(value, datetime):
+        raise ValueError(f"{field_name} must be a datetime")
+    if value.tzinfo is None or value.utcoffset() is None:
+        raise ValueError(f"{field_name} must be timezone-aware")
+    return value.astimezone(UTC)
 
 
 @dataclass(frozen=True, slots=True)
@@ -25,18 +49,23 @@ class Candle:
     real_volume: int = 0
 
     def __post_init__(self) -> None:
-        if self.timestamp.tzinfo is None:
-            raise ValueError("Candle timestamp must be timezone-aware")
-        object.__setattr__(self, "timestamp", self.timestamp.astimezone(timezone.utc))
-        prices = (self.open, self.high, self.low, self.close)
-        if not all(isfinite(value) for value in prices):
-            raise ValueError("Candle prices must be finite")
+        object.__setattr__(
+            self, "timestamp", _utc_datetime(self.timestamp, "Candle timestamp")
+        )
+        for field_name in ("open", "high", "low", "close"):
+            object.__setattr__(
+                self,
+                field_name,
+                _finite_number(getattr(self, field_name), field_name),
+            )
+        for field_name in ("tick_volume", "spread", "real_volume"):
+            object.__setattr__(
+                self, field_name, _non_negative_integer(getattr(self, field_name), field_name)
+            )
         if self.high < max(self.open, self.close, self.low):
             raise ValueError("Candle high is inconsistent with OHLC values")
         if self.low > min(self.open, self.close, self.high):
             raise ValueError("Candle low is inconsistent with OHLC values")
-        if min(self.tick_volume, self.spread, self.real_volume) < 0:
-            raise ValueError("Candle volume and spread fields cannot be negative")
 
 
 @dataclass(frozen=True, slots=True)
@@ -50,14 +79,14 @@ class Tick:
     volume: float = 0.0
 
     def __post_init__(self) -> None:
-        if self.timestamp.tzinfo is None:
-            raise ValueError("Tick timestamp must be timezone-aware")
-        object.__setattr__(self, "timestamp", self.timestamp.astimezone(timezone.utc))
-        if not all(isfinite(value) for value in (self.bid, self.ask, self.last, self.volume)):
-            raise ValueError("Tick values must be finite")
-        if self.bid < 0 or self.ask < 0 or self.volume < 0:
-            raise ValueError("Bid, ask, and volume cannot be negative")
-        if self.ask and self.bid and self.ask < self.bid:
+        object.__setattr__(self, "timestamp", _utc_datetime(self.timestamp, "Tick timestamp"))
+        for field_name in ("bid", "ask", "last", "volume"):
+            object.__setattr__(
+                self, field_name, _finite_number(getattr(self, field_name), field_name)
+            )
+        if self.volume < 0:
+            raise ValueError("Tick volume cannot be negative")
+        if self.ask > 0 and self.bid > 0 and self.ask < self.bid:
             raise ValueError("Ask cannot be lower than bid")
 
 
@@ -75,9 +104,14 @@ class SymbolMetadata:
     currency_margin: str = ""
 
     def __post_init__(self) -> None:
-        if not self.name.strip():
+        if not isinstance(self.name, str) or not self.name.strip():
             raise ValueError("Symbol name cannot be empty")
-        if self.digits < 0 or self.point <= 0:
-            raise ValueError("Symbol digits and point are invalid")
-        if not isfinite(self.point):
-            raise ValueError("Symbol point must be finite")
+        object.__setattr__(self, "digits", _non_negative_integer(self.digits, "digits"))
+        for field_name in ("point", "trade_tick_size", "trade_contract_size"):
+            value = _finite_number(getattr(self, field_name), field_name)
+            if value < 0 or (field_name == "point" and value == 0):
+                raise ValueError(f"{field_name} is outside its valid range")
+            object.__setattr__(self, field_name, value)
+        for field_name in ("currency_base", "currency_profit", "currency_margin"):
+            if not isinstance(getattr(self, field_name), str):
+                raise ValueError(f"{field_name} must be a string")
