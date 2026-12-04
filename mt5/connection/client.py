@@ -31,7 +31,11 @@ class MT5Client:
     })
 
     def __init__(self, *, terminal_path: str | None = None) -> None:
-        if terminal_path is not None and (not isinstance(terminal_path, str) or not terminal_path.strip()):
+        invalid_path = (
+            terminal_path is not None
+            and (not isinstance(terminal_path, str) or not terminal_path.strip())
+        )
+        if invalid_path:
             raise ValueError("terminal_path must be a non-empty string when provided")
         self._terminal_path = terminal_path
         self._api: ModuleType | None = None
@@ -113,7 +117,9 @@ class MT5Client:
             try:
                 result = method(*args, **kwargs)
             except Exception as exc:
-                raise MT5OperationError(f"MT5 operation {operation!r} raised an exception") from exc
+                raise MT5OperationError(
+                    f"MT5 operation {operation!r} raised an exception"
+                ) from exc
             if result is None:
                 raise MT5OperationError(
                     f"MT5 operation {operation!r} returned no data: {self._last_error(api)}"
