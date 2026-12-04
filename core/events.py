@@ -1,6 +1,6 @@
-"""Small immutable event envelope.
+"""Immutable internal event envelope.
 
-Responsibility: represent internal application events; event dispatch belongs elsewhere.
+Responsibility: validate and represent internal application events only.
 Version: v1.00
 Python: 3.13.17+
 """
@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
+from types import MappingProxyType
 from typing import Any, Mapping
 from uuid import uuid4
 
@@ -20,8 +21,17 @@ class DomainEvent:
     event_id: str = field(default_factory=lambda: str(uuid4()))
 
     def __post_init__(self) -> None:
-        if not self.event_type.strip():
+        if not isinstance(self.event_type, str) or not self.event_type.strip():
             raise ValueError("event_type cannot be empty")
-        if self.occurred_at.tzinfo is None:
+        if not isinstance(self.event_id, str) or not self.event_id.strip():
+            raise ValueError("event_id cannot be empty")
+        if not isinstance(self.payload, Mapping):
+            raise ValueError("payload must be a mapping")
+        if not isinstance(self.occurred_at, datetime):
+            raise ValueError("occurred_at must be a datetime")
+        if self.occurred_at.tzinfo is None or self.occurred_at.utcoffset() is None:
             raise ValueError("occurred_at must be timezone-aware")
+        object.__setattr__(self, "event_type", self.event_type.strip())
+        object.__setattr__(self, "event_id", self.event_id.strip())
+        object.__setattr__(self, "payload", MappingProxyType(dict(self.payload)))
         object.__setattr__(self, "occurred_at", self.occurred_at.astimezone(timezone.utc))
