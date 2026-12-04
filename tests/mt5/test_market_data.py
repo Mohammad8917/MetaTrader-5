@@ -126,6 +126,7 @@ def test_adaptive_lookback_normal_and_insufficient_paths() -> None:
     assert policy.next_size(400, data_insufficient=True) == 500
     assert policy.next_size(50, data_insufficient=False) == 100
     assert policy.next_size(900, data_insufficient=False) == 500
+    assert policy.next_size(10**1000, data_insufficient=True) == 500
 
 
 @pytest.mark.parametrize(
