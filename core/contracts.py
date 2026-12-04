@@ -7,7 +7,7 @@ Python: 3.13.17+
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from math import isfinite
 from numbers import Integral, Real
 
@@ -32,7 +32,7 @@ def _utc_datetime(value: object, field_name: str) -> datetime:
         raise ValueError(f"{field_name} must be a datetime")
     if value.tzinfo is None or value.utcoffset() is None:
         raise ValueError(f"{field_name} must be timezone-aware")
-    return value.astimezone(timezone.utc)
+    return value.astimezone(UTC)
 
 
 @dataclass(frozen=True, slots=True)
@@ -49,9 +49,15 @@ class Candle:
     real_volume: int = 0
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "timestamp", _utc_datetime(self.timestamp, "Candle timestamp"))
+        object.__setattr__(
+            self, "timestamp", _utc_datetime(self.timestamp, "Candle timestamp")
+        )
         for field_name in ("open", "high", "low", "close"):
-            object.__setattr__(self, field_name, _finite_number(getattr(self, field_name), field_name))
+            object.__setattr__(
+                self,
+                field_name,
+                _finite_number(getattr(self, field_name), field_name),
+            )
         for field_name in ("tick_volume", "spread", "real_volume"):
             object.__setattr__(
                 self, field_name, _non_negative_integer(getattr(self, field_name), field_name)
