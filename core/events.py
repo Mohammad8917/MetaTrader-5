@@ -14,6 +14,17 @@ from typing import Any
 from uuid import uuid4
 
 
+def _freeze(value: Any) -> Any:
+    """Recursively freeze built-in container values used in event payloads."""
+    if isinstance(value, Mapping):
+        return MappingProxyType({key: _freeze(item) for key, item in value.items()})
+    if isinstance(value, (list, tuple)):
+        return tuple(_freeze(item) for item in value)
+    if isinstance(value, (set, frozenset)):
+        return frozenset(_freeze(item) for item in value)
+    return value
+
+
 @dataclass(frozen=True, slots=True)
 class DomainEvent:
     event_type: str
@@ -34,5 +45,5 @@ class DomainEvent:
             raise ValueError("occurred_at must be timezone-aware")
         object.__setattr__(self, "event_type", self.event_type.strip())
         object.__setattr__(self, "event_id", self.event_id.strip())
-        object.__setattr__(self, "payload", MappingProxyType(dict(self.payload)))
+        object.__setattr__(self, "payload", _freeze(self.payload))
         object.__setattr__(self, "occurred_at", self.occurred_at.astimezone(UTC))
