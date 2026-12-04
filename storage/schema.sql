@@ -1,0 +1,5 @@
+-- Responsibility: Generated, reproducible SQL snapshot of the current database schema.
+-- Source of truth: storage/migrations/*.sql; this file is generated, never edited as an independent schema.
+-- Version: v1.00
+-- Runtime target: Python 3.13.17+ (project runtime; SQL itself is not Python).
+-- Status: Responsibility definition only; schema snapshot not generated.
