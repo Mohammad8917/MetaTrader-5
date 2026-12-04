@@ -1,6 +1,6 @@
 # Historical Tick Retrieval Contract
 
-**Status:** Architecture contract — approved for implementation planning only  
+**Status:** Approved implementation contract — code and unit tests added; verification pending  
 **Module:** `mt5/market_data/tick_history.py`  
 **Contract version:** 1.00  
 **Scope:** Historical tick retrieval from the connected MetaTrader 5 terminal  
@@ -74,6 +74,7 @@ The exact implementation may refine internal names, but MUST preserve the behavi
 1. Use only the injected `MT5Client.call()` interface.
 2. Use `copy_ticks_from` for `from` requests and `copy_ticks_range` for `range` requests.
 3. Pass the caller's explicit MT5 tick-copy flag unchanged after request validation.
+The supported official flag values are `COPY_TICKS_ALL=0`, `COPY_TICKS_INFO=1`, and `COPY_TICKS_TRADE=2`; the request API may expose these as named enum members while forwarding the same numeric value.
 4. Pass raw records to `ticks_from_mt5()`; do not implement field mapping or timestamp conversion locally.
 5. Return an immutable tuple of canonical `Tick` objects.
 6. Preserve the order returned by MT5. Do not silently sort, deduplicate, interpolate, synthesize, or drop records.
@@ -141,8 +142,8 @@ No reverse dependency from existing shared modules to `tick_history.py` is permi
 
 ## 10. Repository and phase-gate rules
 
-- This document defines a new module contract; it does not implement `tick_history.py`.
-- The implementation MUST be planned as a separate, explicitly authorized addition outside the frozen first-20 files.
+- This contract governs the implementation in `tick_history.py` and its dedicated unit tests.
+- The implementation remains a separate addition outside the frozen first-20 files.
 - The frozen first-20 files remain unchanged unless separately authorized.
 - README tree, test mapping, and phase documentation MUST be updated through a separately reviewed documentation change when implementation is approved.
-- Creating this contract does not constitute implementation completion, test acceptance, live MT5 verification, or Phase 1 acceptance.
+- Code and mock tests do not constitute live MT5 verification or Phase 1 acceptance; those remain separate evidence gates.
