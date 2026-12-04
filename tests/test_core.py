@@ -88,7 +88,12 @@ def test_symbol_metadata_validates_all_numeric_and_text_fields() -> None:
 
 
 def test_domain_event_normalizes_and_deep_freezes_builtin_payload_containers() -> None:
-    source = {"symbol": "EURUSD", "nested": {"values": [1, 2]}}
+    source = {
+        "symbol": "EURUSD",
+        "nested": {"values": [1, 2]},
+        "tags": {"market", "tick"},
+        "count": 3,
+    }
     event = DomainEvent(" tick ", source, datetime(2026, 1, 1, tzinfo=UTC), " id ")
     source["symbol"] = "GBPUSD"
     assert event.event_type == "tick"
