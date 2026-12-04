@@ -56,7 +56,7 @@ jobs:
           base = os.environ["BASE_SHA"]
           head = os.environ["HEAD_SHA"]
           changed = subprocess.check_output(
-              ["git", "diff", "--name-only", "--diff-filter=ACDMRTUXB", f"{base}...{head}"],
+              ["git", "diff", "--no-renames", "--name-only", "--diff-filter=ACDMRTUXB", f"{base}...{head}"],
               text=True,
           ).splitlines()
 
