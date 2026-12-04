@@ -307,3 +307,12 @@ Any file found to contain accumulated or unrelated responsibilities FAILS the ar
 - All required tests MUST pass (100% pass rate), with no skipped required tests or unresolved failures. Meeting the coverage target does not compensate for failing tests or missing requirements.
 - A batch is NOT approved if measured coverage is below 95%, if the report is missing, or if uncovered critical behavior remains. Coverage above 99% is acceptable and MUST NOT be artificially reduced.
 - Coverage is a verification metric, not proof of correctness. Test quality, requirement traceability, architecture review, and integration evidence remain mandatory.
+
+## MT5 Validation Evidence
+
+Reported MT5 validation results and their evidence limitations are recorded here:
+
+- [MT5 Test Results](docs/validation/MT5_TEST_RESULTS.md)
+- [MT5 Evidence Register](docs/validation/MT5_TEST_EVIDENCE.md)
+
+**Evidence boundary:** The recorded results are user-reported outcomes from a local validation environment. Until raw logs, machine-generated reports, and the exact tested source revision are attached and verified, they are classified as reported evidence rather than independently repository-verified evidence. The continuous stability result is **two hours (7,184 successful reads)**, not six hours. These results do not by themselves constitute implementation-batch acceptance or production-readiness approval.
