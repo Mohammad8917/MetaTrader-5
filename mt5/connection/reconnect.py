@@ -41,5 +41,12 @@ class ReconnectPolicy:
             raise ValueError("failed_attempt must be an integer")
         if not 1 <= failed_attempt <= self.max_attempts:
             raise ValueError("failed_attempt must be within the configured attempt limit")
-        delay = self.initial_delay_seconds * self.multiplier ** (failed_attempt - 1)
+        if self.initial_delay_seconds == 0 or self.max_delay_seconds == 0:
+            return 0.0
+        if self.initial_delay_seconds >= self.max_delay_seconds:
+            return self.max_delay_seconds
+        try:
+            delay = self.initial_delay_seconds * self.multiplier ** (failed_attempt - 1)
+        except OverflowError:
+            return self.max_delay_seconds
         return min(delay, self.max_delay_seconds)
