@@ -1,6 +1,7 @@
 ---
 document: Installation and Recovery Runbook
 responsibility: Define the operator procedures for installing, verifying, and restoring the application runtime.
+# Responsibility: One operator runbook covering the installation-to-recovery lifecycle.
 version: v1.00
 python: "3.13.17+"
 status: responsibility definition only; procedures pending
