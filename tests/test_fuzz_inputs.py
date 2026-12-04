@@ -78,3 +78,15 @@ def test_tick_conversion_rejects_boolean_timestamp(value: bool) -> None:
         tick_from_mt5(
             {"time": value, "bid": 1.0, "ask": 1.2}
         )
+
+@pytest.mark.parametrize("value", [True, "not-a-number"])
+def test_tick_conversion_rejects_invalid_millisecond_timestamp(value: object) -> None:
+    with pytest.raises(DataValidationError):
+        tick_from_mt5(
+            {
+                "time": 1_700_000_000,
+                "time_msc": value,
+                "bid": 1.0,
+                "ask": 1.2,
+            }
+        )
