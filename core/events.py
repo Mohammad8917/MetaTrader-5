@@ -6,10 +6,11 @@ Python: 3.13.17+
 """
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from types import MappingProxyType
-from typing import Any, Mapping
+from typing import Any
 from uuid import uuid4
 
 
@@ -17,7 +18,7 @@ from uuid import uuid4
 class DomainEvent:
     event_type: str
     payload: Mapping[str, Any] = field(default_factory=dict)
-    occurred_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    occurred_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     event_id: str = field(default_factory=lambda: str(uuid4()))
 
     def __post_init__(self) -> None:
@@ -34,4 +35,4 @@ class DomainEvent:
         object.__setattr__(self, "event_type", self.event_type.strip())
         object.__setattr__(self, "event_id", self.event_id.strip())
         object.__setattr__(self, "payload", MappingProxyType(dict(self.payload)))
-        object.__setattr__(self, "occurred_at", self.occurred_at.astimezone(timezone.utc))
+        object.__setattr__(self, "occurred_at", self.occurred_at.astimezone(UTC))
