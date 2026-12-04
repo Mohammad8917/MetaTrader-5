@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 
 import pytest
 
@@ -32,7 +32,7 @@ def test_component_status_values() -> None:
 def test_candle_normalizes_timestamp_and_is_immutable() -> None:
     zone = timezone(timedelta(hours=3))
     candle = Candle(datetime(2026, 1, 1, tzinfo=zone), 1, 3, 0.5, 2, 4, 1, 2)
-    assert candle.timestamp.tzinfo == timezone.utc
+    assert candle.timestamp.tzinfo == UTC
     assert candle.timestamp.hour == 21
     with pytest.raises((AttributeError, TypeError)):
         candle.close = 3  # type: ignore[misc]
@@ -42,11 +42,13 @@ def test_candle_normalizes_timestamp_and_is_immutable() -> None:
     "kwargs",
     [
         {"timestamp": datetime(2026, 1, 1), "open": 1, "high": 2, "low": 0, "close": 1},
-        {"timestamp": datetime.now(timezone.utc), "open": float("nan"), "high": 2, "low": 0, "close": 1},
-        {"timestamp": datetime.now(timezone.utc), "open": 1, "high": 0, "low": 0, "close": 1},
-        {"timestamp": datetime.now(timezone.utc), "open": 1, "high": 2, "low": 0, "close": 1, "tick_volume": -1},
-        {"timestamp": datetime.now(timezone.utc), "open": 1, "high": 2, "low": 0, "close": 1, "spread": 1.2},
-        {"timestamp": datetime.now(timezone.utc), "open": True, "high": 2, "low": 0, "close": 1},
+        {"timestamp": "2026-01-01", "open": 1, "high": 2, "low": 0, "close": 1},
+        {"timestamp": datetime.now(UTC), "open": float("nan"), "high": 2, "low": 0, "close": 1},
+        {"timestamp": datetime.now(UTC), "open": 1, "high": 0, "low": 0, "close": 1},
+        {"timestamp": datetime.now(UTC), "open": 1, "high": 3, "low": 2, "close": 1},
+        {"timestamp": datetime.now(UTC), "open": 1, "high": 2, "low": 0, "close": 1, "tick_volume": -1},
+        {"timestamp": datetime.now(UTC), "open": 1, "high": 2, "low": 0, "close": 1, "spread": 1.2},
+        {"timestamp": datetime.now(UTC), "open": True, "high": 2, "low": 0, "close": 1},
     ],
 )
 def test_candle_rejects_invalid_values(kwargs: dict[str, object]) -> None:
@@ -55,7 +57,7 @@ def test_candle_rejects_invalid_values(kwargs: dict[str, object]) -> None:
 
 
 def test_tick_validation_and_utc_normalization() -> None:
-    tick = Tick(datetime(2026, 1, 1, tzinfo=timezone.utc), 1.1, 1.2, 1.15, 2.5)
+    tick = Tick(datetime(2026, 1, 1, tzinfo=UTC), 1.1, 1.2, 1.15, 2.5)
     assert tick.ask > tick.bid
     with pytest.raises(ValueError, match="Ask"):
         Tick(tick.timestamp, 1.2, 1.1)
@@ -86,7 +88,7 @@ def test_symbol_metadata_validates_all_numeric_and_text_fields() -> None:
 
 def test_domain_event_normalizes_and_freezes_envelope() -> None:
     source = {"symbol": "EURUSD"}
-    event = DomainEvent(" tick ", source, datetime(2026, 1, 1, tzinfo=timezone.utc), " id ")
+    event = DomainEvent(" tick ", source, datetime(2026, 1, 1, tzinfo=UTC), " id ")
     source["symbol"] = "GBPUSD"
     assert event.event_type == "tick"
     assert event.event_id == "id"
@@ -99,9 +101,11 @@ def test_domain_event_normalizes_and_freezes_envelope() -> None:
     "kwargs",
     [
         {"event_type": ""},
+        {"event_type": 4},
         {"event_type": "tick", "event_id": " "},
         {"event_type": "tick", "payload": []},
         {"event_type": "tick", "occurred_at": datetime(2026, 1, 1)},
+        {"event_type": "tick", "occurred_at": "not a datetime"},
     ],
 )
 def test_domain_event_rejects_invalid_envelope(kwargs: dict[str, object]) -> None:
