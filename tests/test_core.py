@@ -75,6 +75,7 @@ def test_symbol_metadata_validates_all_numeric_and_text_fields() -> None:
     assert metadata.point == 0.00001
     for kwargs in (
         {"name": " ", "digits": 5, "point": 0.1},
+        {"name": None, "digits": 5, "point": 0.1},
         {"name": "EURUSD", "digits": -1, "point": 0.1},
         {"name": "EURUSD", "digits": True, "point": 0.1},
         {"name": "EURUSD", "digits": 5, "point": 0},
@@ -86,15 +87,18 @@ def test_symbol_metadata_validates_all_numeric_and_text_fields() -> None:
             SymbolMetadata(**kwargs)  # type: ignore[arg-type]
 
 
-def test_domain_event_normalizes_and_freezes_envelope() -> None:
-    source = {"symbol": "EURUSD"}
+def test_domain_event_normalizes_and_deep_freezes_builtin_payload_containers() -> None:
+    source = {"symbol": "EURUSD", "nested": {"values": [1, 2]}}
     event = DomainEvent(" tick ", source, datetime(2026, 1, 1, tzinfo=UTC), " id ")
     source["symbol"] = "GBPUSD"
     assert event.event_type == "tick"
     assert event.event_id == "id"
     assert event.payload["symbol"] == "EURUSD"
+    assert event.payload["nested"]["values"] == (1, 2)
     with pytest.raises(TypeError):
         event.payload["symbol"] = "XAUUSD"  # type: ignore[index]
+    with pytest.raises(TypeError):
+        event.payload["nested"]["other"] = 3  # type: ignore[index]
 
 
 @pytest.mark.parametrize(
