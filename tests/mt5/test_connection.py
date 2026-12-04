@@ -223,6 +223,11 @@ def test_reconnect_policy_delays_and_caps() -> None:
     for attempt in (0, 5, True, 1.5):
         with pytest.raises(ValueError):
             policy.delay_for(attempt)  # type: ignore[arg-type]
+    huge_policy = ReconnectPolicy(
+        max_attempts=1000, initial_delay_seconds=1, max_delay_seconds=10,
+        multiplier=1e308,
+    )
+    assert huge_policy.delay_for(1000) == 10
 
 
 @pytest.mark.parametrize(
