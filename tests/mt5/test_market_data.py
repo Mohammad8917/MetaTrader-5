@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from math import isclose
 from types import SimpleNamespace
 
@@ -27,7 +27,7 @@ def test_timeframe_normalization_rejects_unknown_values(value: object) -> None:
 
 def test_epoch_and_datetime_conversion_to_utc() -> None:
     value = from_epoch_seconds(1_700_000_000)
-    assert value == datetime(2023, 11, 14, 22, 13, 20, tzinfo=timezone.utc)
+    assert value == datetime(2023, 11, 14, 22, 13, 20, tzinfo=UTC)
     assert to_utc(value) is value
     with pytest.raises(ValueError, match="Naive"):
         to_utc(datetime(2026, 1, 1))
@@ -87,6 +87,10 @@ def test_tick_conversion_prefers_millisecond_timestamp_and_real_volume() -> None
     })
     assert second_tick.volume == 3
     assert len(ticks_from_mt5([{"time": 1, "bid": 1, "ask": 2}])) == 1
+    attribute_tick = SimpleNamespace(
+        time=1_700_000_000, bid=1.1, ask=1.2, last=1.15, volume=1.0
+    )
+    assert tick_from_mt5(attribute_tick).bid == 1.1
 
 
 def test_tick_conversion_rejects_missing_or_invalid_fields() -> None:
@@ -99,7 +103,7 @@ def test_tick_conversion_rejects_missing_or_invalid_fields() -> None:
 
 
 def _candle(second: int) -> Candle:
-    return Candle(datetime.fromtimestamp(second, timezone.utc), 1, 2, 0, 1)
+    return Candle(datetime.fromtimestamp(second, UTC), 1, 2, 0, 1)
 
 
 def test_candle_validator_checks_type_empty_and_ordering() -> None:
