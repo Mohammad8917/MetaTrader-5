@@ -329,6 +329,45 @@ Any file found to contain accumulated or unrelated responsibilities FAILS the ar
 - Coverage is a verification metric, not proof of correctness. Test quality, requirement traceability, architecture review, and integration evidence remain mandatory.
 
 
+
+## Historical Market-Data Retrieval Boundaries
+
+The two history services are separate sibling modules under `mt5/market_data/`. They MUST NOT overlap or absorb responsibilities from the frozen first-20 files.
+
+| File | One exclusive responsibility | Allowed work | Explicitly forbidden |
+|---|---|---|---|
+| `mt5/market_data/history.py` | Orchestrate retrieval of historical **candles/rates** from the connected MT5 terminal | Accept a candle-history request; choose the appropriate `copy_rates_*` operation; call the injected `MT5Client.call()`; delegate raw conversion to `candles_from_mt5()`; delegate candle-sequence validation to `validate_candles()`; return canonical `Candle` values | Tick retrieval; raw candle conversion; reimplementing candle validation; connection lifecycle; storage; indicators/signals; external feeds |
+| `mt5/market_data/tick_history.py` | Orchestrate retrieval of historical **ticks** from the connected MT5 terminal | Accept a tick-history request; choose `copy_ticks_from` or `copy_ticks_range`; call the injected `MT5Client.call()`; delegate raw conversion to `ticks_from_mt5()`; return canonical `Tick` values | Candle/rate retrieval; raw tick conversion; candle validation; connection lifecycle; storage; indicators/signals; external feeds |
+
+### Non-negotiable boundary between the two files
+
+- `history.py` owns candle-history request orchestration only. It MUST NOT import `ticks.py`, call `copy_ticks_*`, construct `Tick`, or expose tick retrieval methods.
+- `tick_history.py` owns tick-history request orchestration only. It MUST NOT import `candles.py` or `validator.py`, call `copy_rates_*`, construct `Candle`, or expose candle retrieval methods.
+- Both services receive an already-created `MT5Client` by dependency injection and use only its public `call()` method. Neither service may initialize, reconnect, or shut down MT5.
+- `candles.py` and `ticks.py` remain the only raw-record conversion modules for their respective data types. The canonical `Candle` and `Tick` models remain in `core/contracts.py`.
+- `validator.py` currently validates candle sequences only. It MUST NOT be stretched into a tick validator as part of this change. Tick-history retrieval preserves MT5 order and delegates record-level validation to the existing tick converter and `Tick` contract.
+- `timeutil.py` remains the shared UTC conversion utility. Neither history service may duplicate timestamp conversion.
+- `client.py` remains the sole owner of MT5 connection lifecycle and the allowlisted read-only API gateway. No new connection behavior is added to it.
+- `probe_history.py` and any future `probe_tick_history.py` are diagnostic consumers only; they MUST NOT call raw MT5 history APIs or implement conversion/validation.
+
+### Responsibility of adjacent existing files
+
+| Existing file | Responsibility remains unchanged |
+|---|---|
+| `client.py` | MT5 initialization, connection health, allowlisted read-only calls, shutdown |
+| `candles.py` | Convert MT5 rate records to canonical `Candle` |
+| `ticks.py` | Convert MT5 tick records to canonical `Tick`, preserving millisecond time |
+| `validator.py` | Validate canonical candle sequence structure and chronological order |
+| `timeframes.py` | Normalize supported timeframe identifiers |
+| `timeutil.py` | Convert epoch timestamps and aware datetimes to UTC |
+| `adaptive_lookback.py` | Calculate bounded candle-history depth; it does not fetch data |
+| `core/contracts.py` | Define and validate canonical `Candle` and `Tick` value objects |
+| `core/errors.py` | Define shared typed application errors |
+
+The folder entries for `history.py` and `tick_history.py` describe planned modules until their implementations and dedicated tests are separately authorized and accepted. A tree entry or contract document is not implementation evidence.
+
+See [HISTORY_CONTRACT.md](docs/contracts/HISTORY_CONTRACT.md) and [TICK_HISTORY_CONTRACT.md](docs/contracts/TICK_HISTORY_CONTRACT.md).
+
 ## Phase 1 — First 20 Files Verification Status
 
 The first 20 implementation files have received their Phase 1 implementation and automated verification.
