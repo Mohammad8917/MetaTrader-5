@@ -235,7 +235,22 @@ MT5-INTELLIGENCE/
 
 Broker server → MetaTrader 5 terminal → MT5 market-data adapter → validated internal data contracts → analysis/backtesting/signals → chart output.
 
-### 2. PYTHON VERSION COMPATIBILITY
+### 2. BROKER-AGNOSTIC MT5 COMPATIBILITY
+
+- The system MUST be designed to work with different brokers that provide a compatible MetaTrader 5 terminal and API; it MUST NOT be hard-coded to one broker, broker server, account, or symbol naming convention.
+- **MT5 remains the only permitted market-data interface.** Broker-agnostic support MUST NOT introduce external market-data APIs, websites, vendors, feeds, or independent data providers.
+- Brokers that do not provide a compatible MetaTrader 5 terminal/API are outside the supported scope.
+- Broker-, server-, account-, terminal-, and symbol-specific differences MUST be discovered at runtime or supplied through explicit configuration and represented through dedicated, narrowly scoped adapters/contracts.
+- Symbol discovery and canonical mapping MUST handle broker-specific symbol names, prefixes, suffixes, and availability. The system MUST NOT assume that the same instrument has an identical symbol name across brokers.
+- Symbol metadata MUST be obtained from MT5 and validated, including applicable fields such as digits, point, tick size, tick value, contract size, volume minimum/maximum/step, trade mode, and trading sessions. Missing or inconsistent metadata MUST be reported; it MUST NOT be silently guessed.
+- Time handling MUST account for broker-server timestamps, timezone differences, daylight-saving transitions, session boundaries, and market closures. UTC/local-time assumptions MUST NOT be hard-coded to one broker.
+- Analysis, signals, risk-related calculations, charting, and backtesting MUST consume normalized internal contracts. They MUST NOT contain broker-specific constants or directly interpret raw broker responses.
+- Terminal paths, server selection, and connection settings MUST be configurable. Credentials and secrets MUST NOT be hard-coded or committed.
+- Unsupported broker features, unavailable symbols, and incompatible terminal/API versions MUST produce explicit, actionable errors or capability status. Silent fallback, fabricated metadata, and misleading compatibility claims are prohibited.
+- Broker compatibility MUST be verified through a repeatable conformance test suite covering each claimed broker/terminal combination and relevant account type. Maintain a documented compatibility matrix with tested broker, server/environment, terminal/API version, test date, and result.
+- **Designing for broker independence is not proof of universal compatibility.** The project MUST claim compatibility only for broker/terminal combinations that have actually passed the documented verification. Untested brokers remain unverified.
+
+### 3. PYTHON VERSION COMPATIBILITY
 
 - The minimum supported Python version is **Python 3.13.17**.
 - Python **3.13.17 and all later compatible Python 3.x releases** are the target runtime range.
@@ -244,7 +259,7 @@ Broker server → MetaTrader 5 terminal → MT5 market-data adapter → validate
 - The supported Python range MUST be declared consistently in project metadata, installation documentation, and CI configuration.
 - Any dependency that does not support the minimum Python version MUST be rejected or replaced.
 
-### 3. SINGLE RESPONSIBILITY PER FILE
+### 4. SINGLE RESPONSIBILITY PER FILE
 
 - Every source file MUST have one clearly defined primary responsibility.
 - A file MUST NOT combine unrelated domains, layers, or workflows.
