@@ -270,3 +270,40 @@ Development MUST proceed in sequential batches of **no more than 20 implementati
 
 The quality target is a rigorous, independently verifiable, world-class engineering standard. A passing test suite is evidence against the defined requirements; it MUST NOT be represented as mathematical proof that the software is defect-free.
 
+
+
+## Mandatory Implementation-Completion Rule
+
+The initial creation of a file, its directory entry, a module docstring, type declarations, interfaces, placeholders, or basic scaffolding does **NOT** mean that the file is implemented or complete.
+
+- The first 20 files currently created in the repository are an **initial skeleton/scaffold only**. They MUST be treated as incomplete until their assigned responsibilities are fully implemented.
+- Every file MUST be completed against its documented responsibility, project contracts, error conditions, and integration requirements before its batch can be approved.
+- A file MUST NOT be marked complete merely because it exists, imports successfully, contains placeholder methods, or has a declared version and responsibility.
+- Implementation completion requires working behavior, appropriate validation and error handling, documentation, and passing unit/integration tests relevant to that file.
+- Do not start the next batch simply because the current batch's skeleton has been created. Finish implementation, verification, and formal acceptance of the current batch first.
+
+## Strict Single-Responsibility and Anti-Bloat Policy
+
+**ONE FILE = ONE CLEAR, COHESIVE RESPONSIBILITY. Responsibility accumulation is strictly prohibited.**
+
+- Each file MUST own exactly one primary, cohesive responsibility. Its functions and classes MUST directly serve that responsibility.
+- Combining unrelated tasks, domains, workflows, policies, or layers in one file is prohibited, even if doing so appears to reduce the file count.
+- Do not allow a file to become a general-purpose dumping ground, coordinator for unrelated features, or container for responsibilities that belong to other modules.
+- Do not accumulate independent responsibilities over time. When a new requirement belongs to a different responsibility, create or use the correctly scoped module and connect it through an explicit interface.
+- File length alone does not determine responsibility; however, excessive size, unrelated imports, unrelated public APIs, or multiple reasons to change MUST trigger a responsibility review and, where appropriate, a split.
+- Refactoring to preserve single responsibility MUST include updated tests and imports. No responsibility split may silently break public contracts.
+- Every implementation file MUST document its one responsibility clearly. Tests MUST verify that responsibility without depending unnecessarily on private internals.
+
+Any file found to contain accumulated or unrelated responsibilities FAILS the architecture gate and MUST be refactored before batch approval.
+
+## Mandatory Test Coverage Target
+
+- The required overall test coverage target for each batch is **95%–99%**.
+- Coverage MUST be measured and reported using a reproducible coverage tool and command. Report the actual measured percentage; never estimate, invent, or manipulate coverage figures.
+- Coverage reporting MUST include, at minimum, line coverage and branch coverage where supported by the selected tooling. Report both separately; do not hide weak branch coverage behind a high line-coverage number.
+- Critical safety, data-provenance, validation, failure-handling, and state-transition paths MUST receive explicit tests; critical paths require complete decision/branch coverage wherever technically measurable.
+- Tests MUST cover normal behavior, boundary conditions, invalid inputs, exceptions, recovery behavior, and relevant integration contracts.
+- Excluded files or lines MUST be narrowly justified, documented, and reviewed. Exclusions MUST NOT be used to conceal untested production behavior.
+- All required tests MUST pass (100% pass rate), with no skipped required tests or unresolved failures. Meeting the coverage target does not compensate for failing tests or missing requirements.
+- A batch is NOT approved if measured coverage is below 95%, if the report is missing, or if uncovered critical behavior remains. Coverage above 99% is acceptable and MUST NOT be artificially reduced.
+- Coverage is a verification metric, not proof of correctness. Test quality, requirement traceability, architecture review, and integration evidence remain mandatory.
