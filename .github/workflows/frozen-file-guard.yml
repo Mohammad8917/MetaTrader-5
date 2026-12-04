@@ -1,0 +1,77 @@
+name: Frozen File Guard
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  frozen-file-guard:
+    name: frozen-file-guard
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out pull request history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Reject changes to frozen baseline files
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          python - <<'PY'
+          import os
+          import subprocess
+          import sys
+
+          frozen = {
+              "core/__init__.py",
+              "core/contracts.py",
+              "core/errors.py",
+              "core/events.py",
+              "core/status.py",
+              "mt5/__init__.py",
+              "mt5/connection/__init__.py",
+              "mt5/connection/client.py",
+              "mt5/connection/reconnect.py",
+              "mt5/market_data/__init__.py",
+              "mt5/market_data/adaptive_lookback.py",
+              "mt5/market_data/candles.py",
+              "mt5/market_data/ticks.py",
+              "mt5/market_data/timeframes.py",
+              "mt5/market_data/timeutil.py",
+              "mt5/market_data/validator.py",
+              "mt5/symbol_metadata/__init__.py",
+              "mt5/symbol_metadata/discovery.py",
+              "mt5/symbol_metadata/models.py",
+              "scripts/probe_mt5.py",
+              "docs/validation/MT5_TEST_RESULTS.md",
+              "docs/validation/MT5_TEST_EVIDENCE.md",
+          }
+
+          base = os.environ["BASE_SHA"]
+          head = os.environ["HEAD_SHA"]
+          changed = subprocess.check_output(
+              ["git", "diff", "--name-only", "--diff-filter=ACDMRTUXB", f"{base}...{head}"],
+              text=True,
+          ).splitlines()
+
+          blocked = sorted(frozen.intersection(changed))
+          if blocked:
+              print("FROZEN FILE POLICY VIOLATION", file=sys.stderr)
+              print("These files are frozen and must not be changed in routine pull requests:", file=sys.stderr)
+              for path in blocked:
+                  print(f"  - {path}", file=sys.stderr)
+              print(
+                  "Stop this change. Obtain explicit freeze-lift approval and follow "
+                  "docs/validation/FROZEN_FILES.md.",
+                  file=sys.stderr,
+              )
+              sys.exit(1)
+
+          print("PASS: no frozen baseline files were modified.")
+          PY
