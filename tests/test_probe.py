@@ -4,8 +4,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from core.errors import MT5OperationError, MT5UnavailableError
 import scripts.probe_mt5 as probe_module
+from core.errors import MT5OperationError, MT5UnavailableError
 
 
 class FakeClient:
