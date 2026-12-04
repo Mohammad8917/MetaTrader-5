@@ -15,6 +15,7 @@ MT5-INTELLIGENCE/
 │   ├── PROJECT_SPECIFICATION.md
 │   ├── PHASE_0_DECISION_REGISTER.md
 │   ├── PHASE0_REPORT.md
+│   ├── PHASE_1_REPORT.md
 │   ├── ROADMAP.md
 │   ├── INSTALL_AND_RECOVERY.md
 │   └── CHANGELOG.md
@@ -276,7 +277,7 @@ The quality target is a rigorous, independently verifiable, world-class engineer
 
 The initial creation of a file, its directory entry, a module docstring, type declarations, interfaces, placeholders, or basic scaffolding does **NOT** mean that the file is implemented or complete.
 
-- The first 20 files currently created in the repository are an **initial skeleton/scaffold only**. They MUST be treated as incomplete until their assigned responsibilities are fully implemented.
+- The first 20 files were originally created as an **initial skeleton/scaffold**. Their implementation has since been completed to the extent recorded in the Phase 1 report; final phase acceptance remains conditional on live MT5 terminal/broker integration evidence.
 - Every file MUST be completed against its documented responsibility, project contracts, error conditions, and integration requirements before its batch can be approved.
 - A file MUST NOT be marked complete merely because it exists, imports successfully, contains placeholder methods, or has a declared version and responsibility.
 - Implementation completion requires working behavior, appropriate validation and error handling, documentation, and passing unit/integration tests relevant to that file.
@@ -307,3 +308,19 @@ Any file found to contain accumulated or unrelated responsibilities FAILS the ar
 - All required tests MUST pass (100% pass rate), with no skipped required tests or unresolved failures. Meeting the coverage target does not compensate for failing tests or missing requirements.
 - A batch is NOT approved if measured coverage is below 95%, if the report is missing, or if uncovered critical behavior remains. Coverage above 99% is acceptable and MUST NOT be artificially reduced.
 - Coverage is a verification metric, not proof of correctness. Test quality, requirement traceability, architecture review, and integration evidence remain mandatory.
+
+
+## Phase 1 — First 20 Files Verification Status
+
+The first 20 implementation files have received their Phase 1 implementation and automated verification.
+
+- **78/78 tests passed** on Python 3.13.17 and Python 3.14.10.
+- **100.00% statement/line coverage**: 502 statements measured, 0 missed.
+- **100.00% branch coverage**: 156 branches measured, 0 partial.
+- Ruff lint checks passed.
+- The installed `mt5-probe --help` command smoke test passed.
+- All 20 files were re-read and verified to declare one responsibility, version `v1.00`, and Python compatibility `3.13.17+`.
+
+**Important limitation:** automated CI used mocked MT5 calls. A real Windows MetaTrader 5 terminal and broker-session smoke test is still required. Until that evidence is recorded and formally reviewed, Phase 1 is not fully accepted and the next 20-file batch remains blocked.
+
+See [docs/PHASE_1_REPORT.md](docs/PHASE_1_REPORT.md) and [GitHub Actions run #39](https://github.com/Mohammad8917/MetaTrader-5/actions/runs/47322860335).
