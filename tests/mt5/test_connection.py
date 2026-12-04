@@ -122,6 +122,21 @@ def test_stale_connection_recovers_after_health_and_shutdown_errors(
     assert client.connected
 
 
+def test_stale_connection_recovers_after_health_and_shutdown_errors(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    api = FakeMT5()
+    api.terminal_error = RuntimeError("health check")
+    api.shutdown_error = RuntimeError("stale shutdown")
+    install_api(monkeypatch, api)
+    client = MT5Client()
+    client._api = api  # type: ignore[assignment]
+    client._connected = True
+    client.connect()
+    assert api.initialized == 1
+    assert client.connected
+
+
 def test_require_connection_rejects_disconnected_and_unhealthy(monkeypatch: pytest.MonkeyPatch) -> None:
     api = FakeMT5()
     install_api(monkeypatch, api)
