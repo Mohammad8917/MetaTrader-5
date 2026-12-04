@@ -9,6 +9,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from core.contracts import Candle
+from core.errors import DataValidationError
 from mt5.market_data.candles import candles_from_mt5
 from mt5.market_data.ticks import ticks_from_mt5
 from mt5.market_data.validator import validate_candles
@@ -71,5 +72,5 @@ def test_validator_handles_large_valid_sequence_and_rejects_last_duplicate() -> 
     ]
     validate_candles(candles)
     candles[-1] = candles[-2]
-    with pytest.raises(Exception, match="strictly increasing"):
+    with pytest.raises(DataValidationError, match="strictly increasing"):
         validate_candles(candles)
