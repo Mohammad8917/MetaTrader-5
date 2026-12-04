@@ -6,6 +6,7 @@ import pytest
 from core.errors import DataValidationError, MT5OperationError, MT5UnavailableError
 from mt5.market_data.history import CandleHistoryRequest, HistoryService
 from mt5.market_data.timeframes import Timeframe
+from mt5.market_data.validator import validate_candles as real_validate_candles
 
 
 START = datetime(2026, 1, 1, tzinfo=UTC)
@@ -31,9 +32,7 @@ def test_dispatches_exact_rates_operation(mode, kwargs, operation, expected_tail
     client = Mock()
     client.call.return_value = [rate()]
     request = CandleHistoryRequest("EURUSD", "h4", mode, **kwargs)
-
     result = HistoryService(client).fetch_candles(request)
-
     assert len(result) == 1
     assert client.call.call_args.args[0] == operation
     assert client.call.call_args.args[1] == "EURUSD"
@@ -90,16 +89,16 @@ def test_empty_and_short_results_are_returned_without_synthesis(monkeypatch):
     client = Mock()
     client.call.return_value = []
     request = CandleHistoryRequest("EURUSD", "M1", "from", start=START, count=100)
+    validator = Mock(wraps=real_validate_candles)
+    monkeypatch.setattr("mt5.market_data.history.validate_candles", validator)
 
-    def unexpected_validation(*args, **kwargs):
-        raise AssertionError("empty results must not be validated as non-empty candle series")
-
-    monkeypatch.setattr("mt5.market_data.history.validate_candles", unexpected_validation)
     assert HistoryService(client).fetch_candles(request) == ()
+    validator.assert_not_called()
 
     client.call.return_value = [rate(1), rate(2)]
     result = HistoryService(client).fetch_candles(request)
     assert len(result) == 2
+    validator.assert_called_once()
 
 
 def test_conversion_and_chronological_validation_errors_propagate():
@@ -108,7 +107,6 @@ def test_conversion_and_chronological_validation_errors_propagate():
     client.call.return_value = [{"bad": "record"}]
     with pytest.raises(DataValidationError):
         HistoryService(client).fetch_candles(request)
-
     client.call.return_value = [rate(2), rate(1)]
     with pytest.raises(DataValidationError, match="strictly increasing"):
         HistoryService(client).fetch_candles(request)
