@@ -1,0 +1,10 @@
+# Frozen validation baseline: ownership review required for any proposed changes.
+# Enable "Require review from Code Owners" in the main branch protection rule.
+# The workflow guard independently rejects changes to these paths in pull requests.
+
+ /core/ @Mohammad8917
+ /mt5/ @Mohammad8917
+ /scripts/probe_mt5.py @Mohammad8917
+ /docs/validation/MT5_TEST_RESULTS.md @Mohammad8917
+ /docs/validation/MT5_TEST_EVIDENCE.md @Mohammad8917
+ /docs/validation/FROZEN_FILES.md @Mohammad8917
