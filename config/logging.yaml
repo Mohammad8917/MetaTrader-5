@@ -1,0 +1,5 @@
+# Responsibility: Declare logging policy (levels, formats, handlers, and destinations).
+# Scope: Declarative logging settings only; Python logging configuration is owned by monitoring/logging_setup.py.
+# Version: v1.00
+# Runtime target: Python 3.13.17+
+# Status: Responsibility definition only; configuration values and loader are not implemented.
