@@ -1,17 +1,29 @@
-"""Timestamp normalization utilities for broker data.
+"""UTC conversion utilities for MT5 timestamps.
 
-Responsibility: convert epoch timestamps and datetimes to timezone-aware UTC.
+Responsibility: convert epoch values and aware datetimes to UTC only.
 Version: v1.00
 Python: 3.13.17+
 """
 from datetime import datetime, timezone
+from math import isfinite
+from numbers import Real
 
 
 def from_epoch_seconds(value: int | float) -> datetime:
-    return datetime.fromtimestamp(value, tz=timezone.utc)
+    if isinstance(value, bool) or not isinstance(value, Real):
+        raise ValueError("Epoch timestamp must be a real number")
+    seconds = float(value)
+    if not isfinite(seconds):
+        raise ValueError("Epoch timestamp must be finite")
+    try:
+        return datetime.fromtimestamp(seconds, tz=timezone.utc)
+    except (OverflowError, OSError, ValueError) as exc:
+        raise ValueError("Epoch timestamp is outside the supported datetime range") from exc
 
 
 def to_utc(value: datetime) -> datetime:
-    if value.tzinfo is None:
+    if not isinstance(value, datetime):
+        raise ValueError("value must be a datetime")
+    if value.tzinfo is None or value.utcoffset() is None:
         raise ValueError("Naive datetime is not accepted")
     return value.astimezone(timezone.utc)
