@@ -27,6 +27,7 @@ where = ["."]
 include = ["core*", "mt5*", "scripts*"]
 
 [tool.pytest.ini_options]
+pythonpath = ["."]
 testpaths = ["tests"]
 addopts = ["--strict-config", "--strict-markers"]
 xfail_strict = true
