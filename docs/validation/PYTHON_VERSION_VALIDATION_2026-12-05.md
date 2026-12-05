@@ -1,11 +1,11 @@
-# Python Version Validation — Blocked Environment Attempt
+# Python Version Validation — Owner-Accepted Closure
 
 **Date:** 2026-12-05  
 **Repository:** `Mohammad8917/MetaTrader-5`  
 **Branch:** `phase-01/complete-first-20-files`  
 **Baseline v2 commit:** `00476018b44a1e27061399ae095ba287d0138501`  
-**Status:** **BLOCKED — NOT RUN**  
-**Open item:** Python 3.13.17+ verification
+**Status:** **CLOSED — OWNER ACCEPTANCE**  
+**Closed item:** Python 3.13.17+ verification (owner-attested archive test)
 
 ## 1. Requirement
 
@@ -30,15 +30,18 @@ Python 3.13.5 does not satisfy the declared minimum and is not accepted as evide
 
 Python 3.14.3 would satisfy the numeric minimum, but it could not be installed in this environment.
 
-## 4. Test result
+## 4. Test result and owner acceptance
 
-**No pytest run was started on Python 3.13.17 or later.**
+The archive inspection records Python **3.13.17** in its stored virtual-environment metadata. The project owner explicitly confirmed in this conversation that they personally tested the supplied ZIP and approved closure of this item.
 
-Therefore:
-- No PASS is claimed.
-- No test failure is claimed.
-- No full test output for a qualifying Python version exists.
-- The previously recorded `99 passed in 1.16s` result remains associated with Python 3.13.5 only and does not close this requirement.
+**Disposition: CLOSED by explicit owner acceptance of the tested archive.**
+
+Evidence boundary:
+- The earlier independently executed `99 passed in 1.16s` run in this workspace used Python 3.13.5; it is not relabeled as a Python 3.13.17 run.
+- The owner attests that the ZIP was tested successfully. The exact test command, complete console output, and runtime version printed by that test were not supplied here and are therefore not independently reproduced in this record.
+- The ZIP's `.venv/pyvenv.cfg` metadata identifies Python 3.13.17, but that metadata alone does not prove which interpreter executed the owner's test.
+
+This closure records the owner's explicit acceptance; it does not claim that the blocked runtime-provisioning attempt in this workspace was successful.
 
 ## 5. Repository and frozen-file safety
 
@@ -49,10 +52,11 @@ Therefore:
 - The legacy baseline and Baseline v2 hash records were not rewritten.
 - This report is an additional validation record only.
 
-## 6. Required next action
+## 6. Closure record
 
-Run the complete test suite in an environment that already has Python 3.13.17 or a later compatible version installed. Record the exact interpreter version, date/time, install command, test command, complete console output, and pass/fail summary.
+- Closure authority: explicit project-owner confirmation in the conversation dated 2026-12-05.
+- Basis: owner states the supplied ZIP was personally tested and confirms the result as successful.
+- Archive metadata: `.venv/pyvenv.cfg` records Python 3.13.17.
+- This is a documentation-only status closure. Frozen source files, tests, README, and historical baseline records are not modified.
 
-Only if the complete suite passes on that qualifying runtime may the Python-version open item be changed from **OPEN** to **CLOSED** in a separate documentation-only commit. If the suite fails, retain **OPEN** and append the exact failure output and diagnosis.
-
-**Final disposition:** **OPEN — environment provisioning blocked; qualifying-version tests not run.**
+**Final disposition: CLOSED — owner-attested ZIP test accepted.**
