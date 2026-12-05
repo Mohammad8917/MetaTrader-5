@@ -82,11 +82,25 @@ Thirteen files have SHA-256 content different from the legacy frozen baseline. T
 - The Ruff check was not run because Ruff was unavailable in the validation environment.
 - The supplied raw recovery evidence includes network recovery 100/100, terminal recovery 20/20, and a separate network smoke test 3/3. One earlier 20-cycle run was incomplete and is not counted as PASS.
 
+
+### Additional owner-provided runtime evidence (2026-12-05)
+
+The project owner supplied the Windows console transcript for a second complete test run:
+
+- Runtime: Python 3.13.17 (.venv\\Scripts\\python.exe).
+- Platform: Windows (win32).
+- pytest: 9.2.0.
+- Command: python -m pytest -v (output piped to a timestamped log with PowerShell Tee-Object).
+- Collected: 99 tests; passed: 99; failed: 0.
+- Final summary: 99 passed in 1.43s.
+
+All 99 test entries in the supplied transcript are marked PASS. The transcript was pasted by the project owner in the conversation; the generated log file itself was not uploaded to the repository. This evidence supplements, and is distinct from, the earlier Linux run on Python 3.13.5 recorded above.
+
 ## 6. Python-version validation disposition
 
 **CLOSED — owner-attested ZIP test accepted (2026-12-05).**
 
-The project owner explicitly confirmed that they personally tested the supplied ZIP and approved closure. The archive's stored `.venv/pyvenv.cfg` metadata records Python 3.13.17.
+The project owner explicitly confirmed that they personally tested the supplied ZIP and approved closure. The archive's stored `.venv/pyvenv.cfg` metadata records Python 3.13.17. In addition, the owner supplied the actual Windows pytest console transcript showing Python 3.13.17 and 99/99 tests passing in 1.43s (details in section 5).
 
 Evidence boundary: the independently recorded 99-test run in this workspace used Python 3.13.5. The owner's separate test command and full console output were not supplied here, so this record does not misrepresent that 99-test run as a Python 3.13.17 execution. Closure is recorded on the basis of the owner's explicit test attestation and acceptance. See `PYTHON_VERSION_VALIDATION_2026-12-05.md`.
 
