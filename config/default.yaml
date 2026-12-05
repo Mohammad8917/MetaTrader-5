@@ -1,5 +1,0 @@
-# Responsibility: Declare non-secret, project-wide runtime defaults only.
-# Scope: General application defaults; excludes symbols, timeframes, and logging policy.
-# Version: v1.00
-# Runtime target: Python 3.13.17+
-# Status: Responsibility definition only; configuration values and loader are not implemented.

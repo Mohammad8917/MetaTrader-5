@@ -1,5 +1,0 @@
-# Responsibility: Declare application policy for enabled and default timeframes.
-# Scope: Configuration policy only; canonical timeframe definitions and normalization remain in mt5/market_data/timeframes.py.
-# Version: v1.00
-# Runtime target: Python 3.13.17+
-# Status: Responsibility definition only; schema, consumer, and runtime loading are not implemented.
