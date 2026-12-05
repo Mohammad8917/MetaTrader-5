@@ -43,6 +43,26 @@ Evidence boundary:
 
 This closure records the owner's explicit acceptance; it does not claim that the blocked runtime-provisioning attempt in this workspace was successful.
 
+
+### 4.1 Owner-provided execution transcript (2026-12-05)
+
+The project owner subsequently supplied the complete visible pytest console transcript from the Windows project environment. The transcript records:
+
+| Item | Observed value |
+|---|---|
+| Command | `python --version` |
+| Runtime | `Python 3.13.17` |
+| Test command | `python -m pytest -v 2>&1 | Tee-Object -FilePath test_run_<timestamp>.log` |
+| Platform | `win32` |
+| Executable | `.venv\\Scripts\\python.exe` |
+| pytest | `9.2.0` |
+| Collected tests | `99` |
+| Passed | `99` |
+| Failed | `0` |
+| Duration | `1.43s` |
+
+The final pytest summary is `99 passed in 1.43s`. All 99 listed test cases in the supplied transcript are marked `PASSED`. This is direct console evidence supplied by the owner in the conversation, in addition to the owner's explicit acceptance. The log file itself was not uploaded as a repository artifact; the evidence recorded here is the complete transcript pasted into the conversation.
+
 ## 5. Repository and frozen-file safety
 
 - No source file was edited.
