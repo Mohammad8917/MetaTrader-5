@@ -82,11 +82,13 @@ Thirteen files have SHA-256 content different from the legacy frozen baseline. T
 - The Ruff check was not run because Ruff was unavailable in the validation environment.
 - The supplied raw recovery evidence includes network recovery 100/100, terminal recovery 20/20, and a separate network smoke test 3/3. One earlier 20-cycle run was incomplete and is not counted as PASS.
 
-## 6. Open technical debt
+## 6. Python-version validation disposition
 
-**OPEN — Python 3.13.17+ verification pending.**
+**CLOSED — owner-attested ZIP test accepted (2026-12-05).**
 
-The project declares Python 3.13.17 as its minimum supported version. The 99-test run recorded above used Python 3.13.5. Run the required suite on Python 3.13.17 or a later supported compatible version and attach the complete output before closing this item. This pending verification is not included in the frozen-source approval.
+The project owner explicitly confirmed that they personally tested the supplied ZIP and approved closure. The archive's stored `.venv/pyvenv.cfg` metadata records Python 3.13.17.
+
+Evidence boundary: the independently recorded 99-test run in this workspace used Python 3.13.5. The owner's separate test command and full console output were not supplied here, so this record does not misrepresent that 99-test run as a Python 3.13.17 execution. Closure is recorded on the basis of the owner's explicit test attestation and acceptance. See `PYTHON_VERSION_VALIDATION_2026-12-05.md`.
 
 ## 7. Change-control boundary
 
