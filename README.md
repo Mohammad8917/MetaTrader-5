@@ -1,248 +1,252 @@
 # MT5-HUMAN-INTELLIGENCE
 
-> **Project status:** Architecture baseline / implementation not yet certified.  
-> **Primary language:** Python.  
-> **Target environment:** Windows desktop running the native MetaTrader 5 terminal.  
-> **Interaction model:** Visual observation + mouse/keyboard for explicitly permitted, non-trading actions only.
+> **وضعیت پروژه:** خط مبنای معماری تعریف شده است؛ پیاده‌سازی هنوز تأیید نهایی نشده است.  
+> **زبان اصلی:** Python  
+> **محیط هدف:** رایانه رومیزی Windows با ترمینال بومی MetaTrader 5  
+> **مدل تعامل:** مشاهده بصری و استفاده از ماوس/صفحه‌کلید، فقط برای عملیات غیرمعاملاتیِ صراحتاً مجاز.
 
-## 1. Project purpose and non-negotiable boundaries
+## ۱. هدف پروژه و محدودیت‌های غیرقابل‌مذاکره
 
-MT5-HUMAN-INTELLIGENCE is an independent visual desktop intelligence system. It observes the actual MetaTrader 5 application, interprets visible terminal and chart information, and performs only approved non-trading GUI operations. It must behave like a careful human operator: observe, identify the current state, plan one bounded action, validate permission, act, capture the resulting screen, and verify the outcome.
+پروژه MT5-HUMAN-INTELLIGENCE یک سامانه مستقلِ هوشمندی بصری برای محیط دسکتاپ است. این سامانه برنامه واقعی MetaTrader 5 را مشاهده می‌کند، اطلاعات قابل‌مشاهده ترمینال و نمودار را تفسیر می‌کند و فقط عملیات مجازِ غیرمعاملاتی را از طریق رابط گرافیکی انجام می‌دهد.
 
-The chart is the **native MT5 chart**. Screenshots are the system's visual input and verification evidence; they are not a replacement chart and must not be used to fabricate a separate charting surface as if it were MT5.
+رفتار سامانه باید مانند یک اپراتور انسانیِ محتاط باشد: مشاهده، تشخیص وضعیت فعلی، برنامه‌ریزی یک اقدام محدود، بررسی مجوز، اجرای اقدام، ثبت تصویر جدید از صفحه و راستی‌آزمایی نتیجه.
 
-### Absolute prohibitions
+نمودار مورد استفاده، **نمودار بومی MT5** است. تصویر صفحه ورودی بصری و مدرک راستی‌آزمایی سامانه است؛ تصویر صفحه جایگزین نمودار MT5 نیست و نباید به‌جای نمودار واقعی معرفی شود.
 
-- No MetaTrader 5 Python package/API for terminal control, market data, account access, chart access, or trading.
-- No MQL5 Expert Advisor, script, DLL bridge, socket bridge, or other in-terminal control bridge.
-- No order placement, modification, cancellation, or closure.
-- No position modification or closure.
-- No Stop Loss / Take Profit modification.
-- No interaction with Buy, Sell, Close, Modify, New Order, One-Click Trading, or equivalent execution controls.
-- No automated trading, even if a future module or third-party dependency offers it.
-- No invented broker, account, quote, symbol, candle, price, timeframe, chart-object, or terminal-state values.
-- No fixed screen coordinates treated as universally valid. Coordinates must be recalculated from current visual evidence and display/window geometry.
-- No claim of MT5 compatibility based solely on a mock, screenshot fixture, README, demo, or successful test against another application.
+### ممنوعیت‌های قطعی
 
-The safety boundary is enforced in code, not merely documented. All GUI input must pass through the single interaction gateway and its permission guard. Any ambiguous target, unexpected dialog, stale screenshot, changed window geometry, or failed verification must stop the action.
+- استفاده از بسته یا API پایتون MetaTrader 5 برای کنترل ترمینال، دریافت داده بازار، دسترسی به حساب، دسترسی به نمودار یا معامله ممنوع است.
+- استفاده از Expert Advisor، اسکریپت MQL5، DLL Bridge، Socket Bridge یا هر نوع پل کنترلی درون ترمینال ممنوع است.
+- ثبت، اصلاح، لغو یا بستن سفارش ممنوع است.
+- اصلاح یا بستن پوزیشن ممنوع است.
+- تغییر Stop Loss یا Take Profit ممنوع است.
+- تعامل با کنترل‌های Buy، Sell، Close، Modify، New Order، One-Click Trading یا کنترل‌های معادل اجرای معامله ممنوع است.
+- معامله‌گری خودکار ممنوع است؛ حتی اگر یک ماژول آینده یا وابستگی شخص ثالث چنین قابلیتی ارائه کند.
+- ساختن یا حدس‌زدن اطلاعات کارگزار، حساب، مظنه، نماد، کندل، قیمت، تایم‌فریم، شیء نمودار یا وضعیت ترمینال ممنوع است.
+- استفاده از مختصات ثابت صفحه به‌عنوان مختصات همیشگی ممنوع است. مختصات باید با شواهد بصری فعلی و هندسه نمایشگر/پنجره دوباره محاسبه شوند.
+- ادعای سازگاری با MT5 صرفاً بر اساس Mock، تصویر آزمایشی، README، نمونه نمایشی یا تست موفق روی برنامه‌ای دیگر پذیرفته نیست.
 
-## 2. Seven-section engineering decomposition
+مرزهای ایمنی باید در کد اجرا و تضمین شوند، نه اینکه فقط در مستندات نوشته شوند. تمام ورودی‌های ماوس و صفحه‌کلید باید از یک درگاه واحد تعامل و نگهبان مجوز آن عبور کنند. در صورت ابهام در هدف، تصویر قدیمی، پنجره غیرمنتظره، تغییر هندسه پنجره یا شکست راستی‌آزمایی، اقدام باید متوقف شود.
 
-Implementation is sequential. Each section has one accountable ownership boundary, explicit inputs/outputs, and an acceptance gate. A section is not complete because its files exist: it is complete only after implementation, tests, integration evidence, documentation, and repository-state checks pass.
+## ۲. تقسیم‌بندی مهندسی در هفت بخش
 
-### Section 1 — Foundation, configuration, and shared contracts
+پیاده‌سازی به‌ترتیب انجام می‌شود. هر بخش محدوده مالکیت، ورودی/خروجی و معیار پذیرش مستقل دارد. وجود فایل‌ها به‌تنهایی به معنی تکمیل بخش نیست؛ تکمیل فقط پس از پیاده‌سازی واقعی، تست، شواهد یکپارچه‌سازی، مستندسازی و بررسی وضعیت مخزن پذیرفته می‌شود.
 
-**Owned paths:** `core/`, `contracts/`, `config/`, package entry points and project-level build/test configuration.
+### بخش ۱ — زیربنا، پیکربندی و قراردادهای مشترک
 
-**Single responsibility:** define application lifecycle, configuration semantics, error/event/state primitives, and the stable data contracts used between sections. This section does not inspect MT5 screens, read broker data, analyze charts, or control the mouse.
+**مسیرهای تحت مالکیت:** `core/`، `contracts/`، `config/`، نقاط ورود بسته و تنظیمات سطح پروژه برای ساخت و تست.
 
-**Responsibilities**
-- Application startup/shutdown and lifecycle orchestration.
-- Strict YAML/environment configuration loading, validation, defaults, and secret handling.
-- Central event envelope and event dispatch semantics.
-- Application-level state transitions and concurrency rules.
-- Typed domain errors and safe error propagation.
-- Versioned shared contracts, protocols, identifiers, timestamps, confidence values, evidence references, and action/result envelopes.
-- Dependency direction rules and import-boundary checks.
+**مسئولیت واحد:** تعریف چرخه عمر برنامه، معنای پیکربندی، سازوکار خطا/رویداد/وضعیت و قراردادهای داده پایدار میان بخش‌ها. این بخش صفحه MT5 را بررسی نمی‌کند، داده کارگزار را نمی‌خواند، نمودار را تحلیل نمی‌کند و ماوس را کنترل نمی‌کند.
 
-**Required shared contracts (initial minimum)**
-- `Observation`: what was observed, when, from which source, and with what confidence.
-- `VisualEvidence`: screenshot reference, capture metadata, window/display identity, region, and integrity metadata.
-- `RecognitionResult`: recognized value, source region, confidence, and ambiguity status.
-- `TerminalSnapshot`, `BrokerSnapshot`, `MarketWatchSnapshot`, `ChartSnapshot`: immutable snapshots of visually observed state.
-- `ActionRequest`: requested non-trading operation, target, preconditions, and expiry.
-- `ActionDecision`: allow/deny, policy rule, and reason.
-- `ActionResult`: attempted operation, outcome, and failure category.
-- `VerificationResult`: expected state, observed state, evidence, and pass/fail/indeterminate.
-- `AnalysisReport`: conclusions linked to input observations and evidence.
+**مسئولیت‌ها**
+- راه‌اندازی، توقف و هماهنگی چرخه عمر برنامه.
+- بارگذاری و اعتبارسنجی سخت‌گیرانه تنظیمات YAML و متغیرهای محیطی، مدیریت مقادیر پیش‌فرض و اسرار.
+- تعریف قالب مرکزی رویداد و قواعد توزیع رویداد.
+- مدیریت انتقال وضعیت برنامه و قواعد هم‌زمانی.
+- تعریف خطاهای دامنه‌ای نوع‌دار و انتقال امن خطا.
+- تعریف قراردادهای مشترک نوع‌دار و نسخه‌پذیر، شناسه‌ها، زمان‌مهرها، مقادیر اطمینان، ارجاع به شواهد و بسته‌های درخواست/نتیجه اقدام.
+- تعریف و کنترل جهت وابستگی‌ها و مرزهای import.
 
-Contracts must be immutable where practical, typed, versioned when compatibility requires it, and independent of UI toolkit, OCR engine, database, or MT5 implementation. No section may create a private competing definition of one of these shared concepts.
+**حداقل قراردادهای مشترک موردنیاز**
+- `Observation`: چه چیزی، چه زمانی، از چه منبعی و با چه میزان اطمینان مشاهده شده است.
+- `VisualEvidence`: ارجاع تصویر صفحه، فراداده ثبت تصویر، شناسه پنجره/نمایشگر، ناحیه تصویر و اطلاعات یکپارچگی.
+- `RecognitionResult`: مقدار تشخیص‌داده‌شده، ناحیه منبع، اطمینان و وضعیت ابهام.
+- `TerminalSnapshot`، `BrokerSnapshot`، `MarketWatchSnapshot`، `ChartSnapshot`: تصویرهای تغییرناپذیر از وضعیت مشاهده‌شده.
+- `ActionRequest`: درخواست عملیات غیرمعاملاتی، هدف، پیش‌شرط‌ها و زمان انقضا.
+- `ActionDecision`: اجازه/رد، قاعده سیاست و دلیل تصمیم.
+- `ActionResult`: عملیات تلاش‌شده، نتیجه و دسته خطا.
+- `VerificationResult`: وضعیت مورد انتظار، وضعیت مشاهده‌شده، شواهد و نتیجه قبول/رد/نامشخص.
+- `AnalysisReport`: نتیجه‌گیری‌هایی که به مشاهدات ورودی و شواهد متصل هستند.
 
-**Acceptance gate**
-- Fresh environment can install from the lock file and start the application shell.
-- Configuration validation, lifecycle, event/state behavior, error behavior, and contract serialization are tested.
-- Import/dependency rules are machine-checked.
-- No placeholder implementation or untyped catch-all interface is accepted.
-- Contract changes have compatibility tests and an explicit impact review.
+قراردادها تا حد امکان باید تغییرناپذیر، نوع‌دار و در صورت نیاز سازگار با نسخه‌های مختلف باشند و به ابزار رابط کاربری، موتور OCR، پایگاه داده یا پیاده‌سازی MT5 وابستگی نداشته باشند. هیچ بخشی مجاز نیست تعریف خصوصی و موازی برای مفاهیم مشترک ایجاد کند.
 
-### Section 2 — Windows desktop and MT5 terminal discovery
+**معیار پذیرش**
+- نصب در محیط تازه از روی فایل قفل وابستگی‌ها و اجرای پوسته برنامه امکان‌پذیر باشد.
+- اعتبارسنجی پیکربندی، چرخه عمر، رفتار رویداد/وضعیت، مدیریت خطا و سریال‌سازی قراردادها تست شده باشند.
+- قواعد import و وابستگی به‌صورت ماشینی کنترل شوند.
+- پیاده‌سازی جایگزین‌نما، ناقص یا رابط کلیِ فاقد نوع‌گذاری پذیرفته نیست.
+- تغییر قراردادها دارای تست سازگاری و بررسی صریح اثرات باشند.
 
-**Owned paths:** `desktop/`, `terminal/`.
+### بخش ۲ — شناسایی دسکتاپ Windows و ترمینال MT5
 
-**Single responsibility:** identify the desktop/display/window context and determine whether the target MT5 terminal is present and in a recognizable state. This section does not OCR broker identity, interpret market values, operate chart tools, or own recurring monitoring schedules.
+**مسیرهای تحت مالکیت:** `desktop/`، `terminal/`.
 
-**Responsibilities**
-- Detect Windows desktop sessions and display topology.
-- Identify candidate MT5 windows and distinguish them from unrelated windows.
-- Read window bounds, DPI/scaling, resolution, foreground/focus state, and geometry changes.
-- Capture terminal-level visual state: visible, minimized, blocked by dialog, loading, disconnected/connected indicator when visually unambiguous.
-- Navigate only safe terminal areas when explicitly requested by an authorized higher-level workflow.
-- Produce timestamped terminal snapshots with evidence references.
+**مسئولیت واحد:** شناسایی محیط دسکتاپ/نمایشگر/پنجره و تشخیص حضور ترمینال هدف MT5 و وضعیت قابل‌شناسایی آن. این بخش OCR هویت کارگزار را انجام نمی‌دهد، مقادیر بازار را تفسیر نمی‌کند، ابزار نمودار را اجرا نمی‌کند و مالک زمان‌بندی پایش دوره‌ای نیست.
 
-**Ownership distinctions**
-- `desktop_state.py` describes raw desktop/display/window facts.
-- `terminal_state.py` describes the observed state of the MT5 application.
-- Application-wide workflow state belongs only to `core/state_manager.py`.
-- Recurring health checks and alert scheduling belong only to Section 7 monitoring/integration orchestration; this section exposes observations and probes, not a second monitoring framework.
+**مسئولیت‌ها**
+- تشخیص نشست دسکتاپ Windows و آرایش نمایشگرها.
+- شناسایی پنجره‌های احتمالی MT5 و تفکیک آن‌ها از پنجره‌های نامرتبط.
+- خواندن محدوده پنجره، DPI/مقیاس، وضوح، وضعیت پنجره فعال و تغییرات هندسی.
+- ثبت وضعیت بصری سطح ترمینال: قابل‌مشاهده، کوچک‌شده، مسدودشده با پنجره محاوره‌ای، در حال بارگذاری، و نشانگر اتصال/قطع اتصال فقط در صورت تشخیص بصری بدون ابهام.
+- پیمایش بخش‌های امن ترمینال فقط از طریق درخواست صریح و مجازِ یک گردش‌کار بالادستی.
+- تولید Snapshot زمان‌دار از ترمینال همراه با ارجاع به شواهد.
 
-**Acceptance gate**
-- Tested on a real Windows session and a real MT5 terminal, including minimized, foreground/background, resized, different scaling, disconnected, and unexpected-dialog cases.
-- Every reported state is traceable to fresh visual/window evidence.
-- False-positive terminal identification and stale-window references are tested.
-- No MT5 API, EA, bridge, or broker-specific hidden interface is used.
+**تفکیک مالکیت**
+- `desktop_state.py` فقط واقعیت‌های خام سیستم‌عامل، نمایشگر و پنجره را توصیف می‌کند.
+- `terminal_state.py` وضعیت مشاهده‌شده برنامه MT5 را توصیف می‌کند.
+- وضعیت گردش‌کار کل برنامه فقط متعلق به `core/state_manager.py` است.
+- بررسی سلامت دوره‌ای و زمان‌بندی هشدارها فقط متعلق به هماهنگ‌سازی پایش/یکپارچه‌سازی در بخش ۷ است؛ این بخش مشاهده و Probe ارائه می‌دهد، نه یک چارچوب پایش موازی.
 
-### Section 3 — Visual perception and broker/account identification
+**معیار پذیرش**
+- روی نشست واقعی Windows و ترمینال واقعی MT5، شامل حالت کوچک‌شده، پیش‌زمینه/پس‌زمینه، تغییر اندازه، مقیاس‌های مختلف، قطع اتصال و پنجره غیرمنتظره آزمایش شود.
+- هر وضعیت گزارش‌شده به شواهد تازه بصری/پنجره‌ای قابل‌ردیابی باشد.
+- تشخیص اشتباه ترمینال و ارجاع به پنجره منقضی‌شده تست شود.
+- هیچ API مربوط به MT5، EA، Bridge یا رابط پنهان اختصاصی کارگزار استفاده نشود.
 
-**Owned paths:** `vision/`, `broker/`.
+### بخش ۳ — ادراک بصری و شناسایی کارگزار/حساب
 
-**Single responsibility:** transform captured pixels into evidence-backed visual recognition results. It does not own screen capture, window discovery, mouse/keyboard execution, market analysis, or account operations.
+**مسیرهای تحت مالکیت:** `vision/`، `broker/`.
 
-**Responsibilities**
-- Screenshot capture is owned by Section 2 through `desktop/screen_capture.py`; this section receives captured pixels and owns image preprocessing and visual interpretation.
-- OCR, text-region detection, UI element detection, image matching, confidence scoring, and ambiguity handling.
-- General screen-to-image coordinate mapping and evidence-region extraction.
-- Visually read broker name, server, account identifier where permitted, account type, and account currency only when actually visible.
-- Validate consistency between recognized identity fields and the visible terminal context.
-- Apply privacy redaction before evidence is persisted or exposed to the interface.
+**مسئولیت واحد:** تبدیل پیکسل‌های ثبت‌شده به نتایج تشخیص بصریِ متکی بر شواهد. مالک ثبت تصویر صفحه، شناسایی پنجره، اجرای ماوس/صفحه‌کلید، تحلیل بازار یا عملیات حساب نیست.
 
-**Ownership distinctions**
-- `vision/coordinate_mapper.py` handles image/display coordinate transforms generally.
-- Broker readers own semantic interpretation of broker/account text; OCR itself remains in `vision/text_recognition.py`.
-- `visual_verifier.py` evaluates whether a visual target/result matches an expected visual condition; action-policy approval remains in Section 5.
-- Credentials and secrets must never be extracted or persisted by the recognition layer.
+**مسئولیت‌ها**
+- ثبت تصویر صفحه متعلق به بخش ۲ و مسیر `desktop/screen_capture.py` است؛ این بخش تصویر دریافت‌شده را پردازش و تفسیر می‌کند.
+- OCR، تشخیص ناحیه متن، تشخیص عناصر رابط کاربری، تطبیق تصویر، امتیاز اطمینان و مدیریت ابهام.
+- نگاشت عمومی مختصات صفحه به تصویر و استخراج ناحیه شواهد.
+- خواندن بصری نام کارگزار، سرور، شناسه حساب در صورت مجاز بودن، نوع حساب و ارز حساب؛ فقط وقتی واقعاً روی صفحه قابل‌مشاهده باشند.
+- اعتبارسنجی سازگاری فیلدهای هویتی تشخیص‌داده‌شده با زمینه ترمینال قابل‌مشاهده.
+- اعمال حذف/پوشاندن اطلاعات خصوصی پیش از ذخیره یا نمایش شواهد.
 
-**Acceptance gate**
-- A labelled, versioned, privacy-reviewed corpus of real MT5 screenshots covers supported themes, scaling, layouts, languages, and failure states.
-- Recognition reports precision/recall and false-positive/false-negative rates per field; confidence thresholds and abstention behavior are documented.
-- Every recognized field links to its screenshot and source region.
-- Unreadable or ambiguous values return unknown/indeterminate, never a guess.
-- Tests include redaction and prevention of sensitive screenshot leakage.
+**تفکیک مالکیت**
+- `vision/coordinate_mapper.py` تبدیل عمومی مختصات تصویر/نمایشگر را انجام می‌دهد.
+- Readerهای کارگزار مسئول تفسیر معنایی متن کارگزار/حساب هستند؛ OCR همچنان در `vision/text_recognition.py` قرار دارد.
+- `visual_verifier.py` تطابق هدف/نتیجه بصری با وضعیت مورد انتظار را ارزیابی می‌کند؛ تأیید سیاستی اقدام متعلق به بخش ۵ است.
+- لایه تشخیص نباید اعتبارنامه یا اسرار را استخراج یا ذخیره کند.
 
-### Section 4 — Market Watch, native chart reading, and native chart tools
+**معیار پذیرش**
+- مجموعه‌ای برچسب‌گذاری‌شده، نسخه‌بندی‌شده و بررسی‌شده از نظر حریم خصوصی از تصاویر واقعی MT5 آماده باشد و پوسته‌ها، مقیاس‌ها، چیدمان‌ها، زبان‌ها و وضعیت‌های خطا را پوشش دهد.
+- دقت، Recall و نرخ مثبت/منفی کاذب برای هر فیلد گزارش شود؛ آستانه اطمینان و رفتار خودداری از تشخیص مستند باشند.
+- هر فیلد تشخیص‌داده‌شده به تصویر و ناحیه منبع متصل باشد.
+- مقدار ناخوانا یا مبهم باید نامشخص برگردد، نه حدس.
+- تست‌های حذف اطلاعات حساس و جلوگیری از نشت تصویر حساس وجود داشته باشند.
 
-**Owned paths:** `market_watch/`, `charts/`, `chart_tools/`.
+### بخش ۴ — Market Watch، خواندن نمودار بومی و ابزارهای نمودار
 
-**Single responsibility:** interpret visible Market Watch/chart state and perform permitted non-trading operations on the **native MT5 chart** through the Section 5 interaction gateway. It does not implement low-level mouse drivers, general OCR, broker identification, or market reasoning.
+**مسیرهای تحت مالکیت:** `market_watch/`، `charts/`، `chart_tools/`.
 
-**Market Watch responsibilities**
-- Read visible symbol rows and visible quote fields.
-- Read bid/ask when both are legible; compute spread only from a validated pair with known units/precision.
-- Select a symbol through a high-level request delegated to the interaction gateway; never synthesize or invent a symbol.
-- Record missing, clipped, stale, or ambiguous quote values as unavailable.
+**مسئولیت واحد:** تفسیر وضعیت قابل‌مشاهده Market Watch و نمودار و انجام عملیات مجازِ غیرمعاملاتی روی **نمودار بومی MT5** از طریق درگاه تعامل بخش ۵. این بخش درایور سطح پایین ماوس را پیاده‌سازی نمی‌کند، OCR عمومی یا شناسایی کارگزار انجام نمی‌دهد و مالک استدلال بازار نیست.
 
-**Chart responsibilities**
-- Detect active chart, symbol, timeframe, visible price/time axes, chart geometry, zoom/scroll state, and visible chart objects.
-- Change chart symbol/timeframe/zoom/scroll only through approved non-trading UI actions.
-- Calibrate chart-relative coordinates from current screenshot and visible axes; recalibrate after geometry, scale, zoom, timeframe, or window changes.
-- Read chart templates and objects only to the extent visibly available.
-- Verify chart state after every requested change.
+**مسئولیت‌های Market Watch**
+- خواندن ردیف نمادهای قابل‌مشاهده و فیلدهای مظنه قابل‌مشاهده.
+- خواندن Bid/Ask در صورت خوانا بودن هر دو؛ محاسبه Spread فقط از جفت معتبر با واحد/دقت مشخص.
+- انتخاب نماد از طریق درخواست سطح بالا که به درگاه تعامل سپرده می‌شود؛ ساختن یا حدس‌زدن نماد ممنوع است.
+- ثبت مقدارهای ناقص، بریده‌شده، قدیمی یا مبهم به‌عنوان غیرقابل‌دسترس.
 
-**Native chart-tool responsibilities**
-- Detect and catalogue tools exposed by the current MT5 UI.
-- Select and use native Trendline, channel, Fibonacci, Gann, Elliott, shape, text, and other supported drawing tools via visible UI controls.
-- Select, edit, move, or delete chart objects only after identifying the intended object and verifying the target.
-- Add/remove indicators only as explicitly approved non-trading chart operations.
-- Verify the created/edited object visually, including anchors/geometry where observable.
+**مسئولیت‌های نمودار**
+- تشخیص نمودار فعال، نماد، تایم‌فریم، محورهای قیمت/زمان قابل‌مشاهده، هندسه نمودار، وضعیت Zoom/Scroll و اشیای قابل‌مشاهده.
+- تغییر نماد/تایم‌فریم/Zoom/Scroll فقط از طریق عملیات مجاز رابط کاربری.
+- کالیبره‌کردن مختصات نسبی نمودار با استفاده از تصویر فعلی و محورهای قابل‌مشاهده؛ پس از تغییر هندسه، مقیاس، Zoom، تایم‌فریم یا پنجره باید کالیبراسیون تکرار شود.
+- خواندن قالب‌ها و اشیای نمودار فقط در حدی که به‌صورت بصری قابل‌مشاهده هستند.
+- راستی‌آزمایی وضعیت نمودار پس از هر تغییر درخواستی.
 
-**Ownership distinctions**
-- `charts/chart_coordinates.py` converts between chart-local coordinates and visual chart semantics using calibration evidence.
-- `vision/coordinate_mapper.py` performs only generic screen/image/display transforms.
-- `charts/chart_objects_reader.py` reads and identifies existing visible objects.
-- `chart_tools/object_selector.py`, `object_editor.py`, and `object_deleter.py` perform requested object operations through Section 5; they do not implement a second input driver.
-- `chart_tools/drawing_verifier.py` verifies drawing outcomes; generic visual matching remains in Section 3.
-- Market structure interpretation (trend, swings, support/resistance) belongs only to Section 6, not chart readers.
+**مسئولیت ابزارهای بومی نمودار**
+- تشخیص و فهرست‌کردن ابزارهایی که رابط فعلی MT5 ارائه می‌دهد.
+- انتخاب و استفاده از Trendline، Channel، Fibonacci، Gann، Elliott، اشکال، متن و سایر ابزارهای ترسیمی پشتیبانی‌شده از طریق کنترل‌های قابل‌مشاهده رابط کاربری.
+- انتخاب، ویرایش، جابه‌جایی یا حذف اشیای نمودار فقط پس از شناسایی شیء موردنظر و راستی‌آزمایی هدف.
+- افزودن/حذف اندیکاتور فقط به‌عنوان عملیات نموداری غیرمعاملاتیِ صراحتاً تأییدشده.
+- راستی‌آزمایی بصری شیء ایجاد/ویرایش‌شده، از جمله نقاط اتصال و هندسه در حد مشاهده‌پذیر.
 
-**Acceptance gate**
-- Demonstrated on the native MT5 chart, not a separately rendered chart.
-- Real-terminal tests cover symbol/timeframe changes, zoom/scroll, chart resizing, multiple charts, different DPI/scaling, object creation/edit/deletion, and verification failures.
-- Each drawing operation has before/after screenshots, selected tool evidence, calibrated coordinates, and a verification result.
-- If the chart cannot be calibrated confidently, the operation is refused.
-- No MT5 API, MQL5 object API, EA, bridge, or hidden chart interface is used.
+**تفکیک مالکیت**
+- `charts/chart_coordinates.py` با استفاده از شواهد کالیبراسیون، مختصات محلی نمودار را به مفاهیم قیمت/زمان تبدیل می‌کند.
+- `vision/coordinate_mapper.py` فقط تبدیل عمومی مختصات صفحه/تصویر/نمایشگر را انجام می‌دهد.
+- `charts/chart_objects_reader.py` اشیای موجود را می‌خواند و شناسایی می‌کند.
+- `chart_tools/object_selector.py`، `object_editor.py` و `object_deleter.py` عملیات درخواستی اشیا را از طریق بخش ۵ انجام می‌دهند و نباید درایور ورودی جداگانه بسازند.
+- `chart_tools/drawing_verifier.py` نتیجه ترسیم را راستی‌آزمایی می‌کند؛ تطبیق بصری عمومی متعلق به بخش ۳ است.
+- تفسیر ساختار بازار (روند، سوئینگ، حمایت/مقاومت) فقط متعلق به بخش ۶ است، نه Readerهای نمودار.
 
-### Section 5 — Controlled visual interaction and safety enforcement
+**معیار پذیرش**
+- عملکرد روی نمودار بومی MT5 اثبات شود، نه روی نمودار جداگانه‌ای که پروژه خودش رسم کرده است.
+- تست‌های ترمینال واقعی، تغییر نماد/تایم‌فریم، Zoom/Scroll، تغییر اندازه نمودار، چند نمودار، DPI/مقیاس متفاوت، ایجاد/ویرایش/حذف شیء و شکست راستی‌آزمایی را پوشش دهند.
+- هر عملیات ترسیم دارای تصویر قبل/بعد، شواهد ابزار انتخاب‌شده، مختصات کالیبره‌شده و نتیجه راستی‌آزمایی باشد.
+- اگر نمودار با اطمینان کافی کالیبره نشود، عملیات رد شود.
+- هیچ API مربوط به MT5، API اشیای MQL5، EA، Bridge یا رابط پنهان نمودار استفاده نشود.
 
-**Owned paths:** `interaction/`, `manual_trading/`, `security/`.
+### بخش ۵ — تعامل بصری کنترل‌شده و اجرای سیاست ایمنی
 
-**Single responsibility:** provide the only permitted path for physical GUI input and enforce the project's non-trading safety policy. It does not decide what a market pattern means, recognize screen text, or independently implement chart/business workflows.
+**مسیرهای تحت مالکیت:** `interaction/`، `manual_trading/`، `security/`.
 
-**Responsibilities**
-- The only mouse/keyboard adapters in the entire application.
-- One action gateway: validate request → check freshness/preconditions → authorize → execute bounded input → capture resulting state → verify → audit.
-- Explicit allow-list of non-trading actions and deny-by-default behavior.
-- Protected regions and protected controls, including all order-entry and position-execution surfaces.
-- Emergency stop that prevents new input immediately and invalidates queued actions.
-- Input rate/time bounds, focus checks, target-window checks, stale-evidence checks, and recovery on partial failure.
-- Audit log of requested, denied, executed, interrupted, and verified actions.
-- Manual-trading policy that formally defines prohibited operations and tests the prohibition.
+**مسئولیت واحد:** تنها مسیر مجاز برای ورودی فیزیکی GUI را فراهم و سیاست ایمنی غیرمعاملاتی پروژه را اجرا می‌کند. این بخش الگوی بازار را تفسیر نمی‌کند، متن صفحه را تشخیص نمی‌دهد و گردش‌کار نمودار/کسب‌وکار را مستقلاً پیاده‌سازی نمی‌کند.
 
-**Single-source-of-truth safety design**
-- `manual_trading/trading_policy.py` is the canonical domain policy defining prohibited trading capabilities and prohibited UI intents.
-- `interaction/permissions/allowed_actions.py` translates the policy into the runtime allow-list; it must not redefine the policy.
-- `blocked_regions.py` defines protected visual regions/control identities; `interaction_guard.py` enforces them.
-- `execution_prohibition.py` is a policy enforcement adapter/testable facade only; it must not contain a second, divergent list of forbidden actions.
-- `action_executor.py` is the sole low-level input executor. No other module may import PyAutoGUI/keyboard/mouse/Win32 input APIs directly.
-- `action_verifier.py` checks outcome; it cannot grant permission or override a denial.
+**مسئولیت‌ها**
+- تنها آداپتورهای ماوس/صفحه‌کلید در کل برنامه.
+- یک درگاه واحد اقدام: اعتبارسنجی درخواست ← بررسی تازگی/پیش‌شرط‌ها ← مجوزدهی ← اجرای ورودی محدود ← ثبت وضعیت حاصل ← راستی‌آزمایی ← ثبت رویداد ممیزی.
+- فهرست مجاز صریح برای عملیات غیرمعاملاتی و رد پیش‌فرض هر عملیات دیگر.
+- نواحی و کنترل‌های محافظت‌شده، از جمله تمام سطوح ورود سفارش و اجرای عملیات روی پوزیشن.
+- توقف اضطراری که فوراً از ورودی جدید جلوگیری کند و اقدامات صف‌شده را نامعتبر سازد.
+- محدودیت نرخ/زمان ورودی، بررسی Focus، بررسی پنجره هدف، کنترل قدیمی‌نبودن شواهد و بازیابی پس از شکست جزئی.
+- ثبت ممیزی درخواست‌ها، ردها، اجراها، وقفه‌ها و اقدامات راستی‌آزمایی‌شده.
+- سیاست معامله‌گری دستی که عملیات ممنوع را به‌طور رسمی تعریف و منع آن‌ها را تست کند.
 
-**Acceptance gate — hard blocker**
-- Static architecture tests prove there is exactly one low-level input gateway.
-- Static scans and dependency tests prove no trading API, MT5 Python package, MQL5 bridge, order-send call, or alternate input path exists.
-- Safety tests prove prohibited actions are denied before any input is emitted.
-- Protected regions are tested across window positions, scaling, resolution, and layout changes.
-- Emergency stop is tested during queued and active workflows.
-- Real-terminal supervised tests demonstrate only safe actions. A single unsafe click, bypass, or unverified action fails the entire section.
-- Safety-critical code has complete branch coverage and no unresolved test or security finding.
+**طراحی با یک منبع حقیقت برای ایمنی**
+- `manual_trading/trading_policy.py` سیاست دامنه‌ای مرجع است و قابلیت‌ها و قصدهای رابط کاربریِ ممنوع را تعریف می‌کند.
+- `interaction/permissions/allowed_actions.py` سیاست را به فهرست مجاز زمان اجرا تبدیل می‌کند؛ نباید سیاست را دوباره تعریف کند.
+- `blocked_regions.py` هویت/ناحیه بصری کنترل‌های محافظت‌شده را تعریف می‌کند؛ `interaction_guard.py` آن را اجرا می‌کند.
+- `execution_prohibition.py` فقط آداپتور/Facade اجرای سیاست است و نباید فهرست دومی از عملیات ممنوع و متفاوت ایجاد کند.
+- `action_executor.py` تنها اجراکننده سطح پایین ورودی است. هیچ ماژول دیگری مجاز به import مستقیم PyAutoGUI، keyboard، mouse یا APIهای ورودی Win32 نیست.
+- `action_verifier.py` نتیجه را بررسی می‌کند؛ حق صدور مجوز یا لغو تصمیم رد را ندارد.
 
-### Section 6 — Market intelligence and evidence-based reasoning
+**معیار پذیرش — مانع قطعی**
+- تست‌های ایستای معماری ثابت کنند دقیقاً یک درگاه ورودی سطح پایین وجود دارد.
+- اسکن‌های ایستا و تست وابستگی ثابت کنند هیچ API معاملاتی، بسته پایتون MT5، پل MQL5، فراخوانی ارسال سفارش یا مسیر ورودی جایگزین وجود ندارد.
+- تست‌های ایمنی ثابت کنند عملیات ممنوع پیش از ارسال هر نوع ورودی رد می‌شوند.
+- نواحی محافظت‌شده در جابه‌جایی پنجره، تغییر مقیاس، وضوح و چیدمان تست شوند.
+- توقف اضطراری در حین گردش‌کار صف‌شده و فعال تست شود.
+- تست‌های تحت نظارت روی ترمینال واقعی فقط اقدامات امن را نشان دهند. حتی یک کلیک ناامن، دورزدن درگاه یا اقدام راستی‌آزمایی‌نشده، کل بخش را مردود می‌کند.
+- کدهای حیاتی ایمنی پوشش کامل شاخه‌ای داشته باشند و هیچ یافته تستی یا امنیتی حل‌نشده باقی نماند.
 
-**Owned paths:** `intelligence/`.
+### بخش ۶ — هوشمندی بازار و استدلال مبتنی بر شواهد
 
-**Single responsibility:** reason over validated observations and chart representations supplied by earlier sections. It does not capture screens, control the terminal, read broker credentials, or execute GUI actions.
+**مسیر تحت مالکیت:** `intelligence/`.
 
-**Responsibilities**
-- Build an environment context from versioned snapshots.
-- Analyze trend, swing structure, support/resistance, price action, candles, patterns, volatility, and multiple timeframes.
-- Track source freshness, timeframe consistency, missing observations, and conflicting evidence.
-- Separate measured/recognized facts from derived interpretations and hypotheses.
-- Calculate calibrated confidence; identify uncertainty and insufficient evidence.
-- Produce reports with explicit evidence links, timestamps, assumptions, limitations, and reproducible calculations.
+**مسئولیت واحد:** استدلال بر اساس مشاهدات معتبر و نمایش‌های نموداری دریافت‌شده از بخش‌های پیشین. این بخش صفحه را ثبت نمی‌کند، ترمینال را کنترل نمی‌کند، اطلاعات محرمانه کارگزار را نمی‌خواند و ورودی GUI اجرا نمی‌کند.
 
-**Ownership distinctions**
-- Section 4 owns chart pixels, axes, visible chart state, and chart-object manipulation.
-- Section 6 owns semantic interpretation of validated chart observations.
-- Section 6 cannot call desktop, mouse, keyboard, terminal navigation, or chart drawing controllers.
-- Reasoning outputs are informational. They never become trading instructions or trigger execution controls.
+**مسئولیت‌ها**
+- ساخت زمینه محیط از Snapshotهای نسخه‌بندی‌شده.
+- تحلیل روند، ساختار سوئینگ، حمایت/مقاومت، رفتار قیمت، کندل‌ها، الگوها، نوسان و چند تایم‌فریم.
+- ردیابی تازگی منبع، سازگاری تایم‌فریم، مشاهدات مفقود و شواهد متعارض.
+- تفکیک واقعیت‌های اندازه‌گیری/تشخیص‌داده‌شده از تفسیرهای مشتق‌شده و فرضیه‌ها.
+- محاسبه اطمینان کالیبره‌شده و مشخص‌کردن عدم‌قطعیت یا ناکافی‌بودن شواهد.
+- تولید گزارش همراه با ارجاع صریح به شواهد، زمان‌مهر، فرض‌ها، محدودیت‌ها و محاسبات قابل‌بازتولید.
 
-**Acceptance gate**
-- Unit tests use labelled, versioned fixtures and known expected outcomes.
-- Integration tests consume real, evidence-backed observations from Sections 2–4.
-- No analysis result may cite missing, stale, or fabricated source data.
-- Confidence is evaluated against a labelled dataset; unsupported certainty is a failure.
-- Reproducibility, conflicting inputs, insufficient data, and timeframe mismatch are tested.
+**تفکیک مالکیت**
+- بخش ۴ مالک پیکسل‌های نمودار، محورها، وضعیت قابل‌مشاهده نمودار و دست‌کاری اشیای نمودار است.
+- بخش ۶ مالک تفسیر معنایی مشاهدات معتبر نمودار است.
+- بخش ۶ اجازه فراخوانی کنترل‌کننده‌های دسکتاپ، ماوس، صفحه‌کلید، پیمایش ترمینال یا ترسیم نمودار را ندارد.
+- خروجی استدلال صرفاً اطلاع‌رسانی است؛ هرگز نباید به دستور معامله تبدیل شود یا کنترل اجرای معامله را فعال کند.
 
-### Section 7 — Storage, interface, monitoring, integration, and delivery
+**معیار پذیرش**
+- تست‌های واحد از Fixtureهای برچسب‌گذاری‌شده و نسخه‌بندی‌شده با خروجی مورد انتظار معلوم استفاده کنند.
+- تست‌های یکپارچه‌سازی، مشاهدات واقعی و متکی بر شواهد بخش‌های ۲ تا ۴ را مصرف کنند.
+- هیچ نتیجه تحلیلی نباید به داده مفقود، قدیمی یا ساختگی استناد کند.
+- اطمینان در برابر مجموعه‌داده برچسب‌گذاری‌شده ارزیابی شود؛ قطعیت بی‌پشتوانه مردود است.
+- بازتولیدپذیری، ورودی‌های متعارض، داده ناکافی و ناسازگاری تایم‌فریم تست شوند.
 
-**Owned paths:** `storage/`, `interface/`, `monitoring/`, `scripts/`, `data/`, `tests/`, `docs/`, `.github/workflows/`.
+### بخش ۷ — ذخیره‌سازی، رابط کاربری، پایش، یکپارچه‌سازی و تحویل
 
-**Single responsibility:** persist approved evidence/results, present system state, coordinate lifecycle/health reporting, and prove the integrated product. It does not duplicate recognition, chart, reasoning, or input logic.
+**مسیرهای تحت مالکیت:** `storage/`، `interface/`، `monitoring/`، `scripts/`، `data/`، `tests/`، `docs/`، `.github/workflows/`.
 
-**Responsibilities**
-- Repositories for sessions, observations, screenshots, and analysis reports.
-- Data retention, access control, encryption where appropriate, redaction, and deletion policy.
-- Dashboard and panels that display evidence-backed terminal, broker, chart, analysis, and activity state.
-- Cross-component monitoring and health aggregation.
-- Diagnostic scripts that call public application interfaces; scripts must not create alternate MT5 control paths.
-- Unit, integration, visual, safety, and end-to-end test orchestration.
-- CI, quality gates, dependency/license checks, security scans, architecture checks, and release evidence.
-- Documentation kept synchronized with actual implementation and test evidence.
+**مسئولیت واحد:** ذخیره شواهد/نتایج مجاز، نمایش وضعیت سامانه، هماهنگی چرخه عمر و گزارش سلامت و اثبات عملکرد یکپارچه محصول. این بخش منطق تشخیص، نمودار، استدلال یا ورودی را تکرار نمی‌کند.
 
-**Acceptance gate**
-- End-to-end workflow runs against a real MT5 terminal under supervision, without any trading operation.
-- Evidence and audit trails are complete, privacy-filtered, and retrievable.
-- Failure/restart/recovery and data-retention behavior are tested.
-- CI is green; no unresolved high/critical security issue, failing test, lint/type error, architecture violation, or undocumented dependency remains.
-- A release candidate is reproducible from the committed lock file.
+**مسئولیت‌ها**
+- مخازن داده برای نشست‌ها، مشاهدات، تصاویر صفحه و گزارش‌های تحلیلی.
+- سیاست نگهداری داده، کنترل دسترسی، رمزنگاری در صورت نیاز، حذف اطلاعات حساس و حذف داده.
+- داشبورد و پنل‌هایی برای نمایش وضعیت مبتنی بر شواهدِ ترمینال، کارگزار، نمودار، تحلیل و فعالیت.
+- تجمیع پایش و سلامت میان مؤلفه‌ها.
+- اسکریپت‌های عیب‌یابی که از رابط‌های عمومی برنامه استفاده می‌کنند؛ اسکریپت‌ها نباید مسیر کنترل جایگزین MT5 بسازند.
+- هماهنگ‌سازی تست‌های واحد، یکپارچه‌سازی، بصری، ایمنی و سرتاسری.
+- CI، دروازه‌های کیفیت، بررسی وابستگی/مجوز، اسکن امنیتی، بررسی معماری و شواهد انتشار.
+- همگام نگه‌داشتن مستندات با پیاده‌سازی واقعی و شواهد تست.
 
-## 3. Canonical project tree
+**معیار پذیرش**
+- گردش‌کار سرتاسری تحت نظارت و در برابر MT5 واقعی اجرا شود، بدون انجام هیچ عملیات معاملاتی.
+- شواهد و ردپای ممیزی کامل، پالایش‌شده از نظر حریم خصوصی و قابل‌بازیابی باشند.
+- رفتار شکست/راه‌اندازی مجدد/بازیابی و نگهداری داده تست شود.
+- CI سبز باشد؛ هیچ مشکل امنیتی با شدت بالا/بحرانی، تست ناموفق، خطای Lint/Type، نقض معماری یا وابستگی مستندنشده باقی نماند.
+- نسخه نامزد انتشار از روی فایل قفل‌شده وابستگی‌ها قابل‌بازتولید باشد.
+
+## ۳. درخت مرجع پروژه
+
+درخت زیر ساختار هدفِ تأییدشده است. این درخت به معنی وجود یا پیاده‌سازی‌شدن فایل‌ها نیست. فایل‌ها فقط زمانی ایجاد شوند که قرارداد و پیاده‌سازی آن‌ها آماده باشد. برای کامل به‌نظررسیدن درخت، فایل خالی یا جای‌نگهدار نسازید.
 
 This is the approved target tree. It is an architecture target, not a claim that these files already exist or are implemented. Create files only when their contract and implementation are ready. Do not create empty placeholders merely to make the tree look complete.
 
@@ -479,138 +483,138 @@ MT5-HUMAN-INTELLIGENCE/
         └── quality.yml
 ```
 
-## 4. Dependency and ownership rules
+## ۴. قواعد وابستگی و مالکیت
 
-The dependency direction is deliberately one-way:
+جهت وابستگی‌ها یک‌طرفه و کنترل‌شده است:
 
 ```text
-Section 1: contracts + core
+بخش ۱: قراردادها + هسته
        ↑
-Section 2: desktop + terminal
+بخش ۲: دسکتاپ + ترمینال
        ↑
-Section 3: vision + broker
+بخش ۳: بینایی ماشین + کارگزار
        ↑
-Section 4: market_watch + charts + chart_tools
+بخش ۴: Market Watch + نمودارها + ابزارهای نمودار
        ↑
-Section 5: interaction + manual_trading + security
+بخش ۵: تعامل + معامله‌گری دستی + امنیت
        ↑
-Section 6: intelligence
+بخش ۶: هوشمندی
        ↑
-Section 7: storage + interface + monitoring + integration
+بخش ۷: ذخیره‌سازی + رابط کاربری + پایش + یکپارچه‌سازی
 ```
 
-This is a delivery sequence, not permission for lower layers to import higher layers. The enforceable import direction is:
+این ترتیب، ترتیب تحویل بخش‌هاست و به لایه‌های پایین‌تر اجازه import از لایه‌های بالاتر را نمی‌دهد. جهت import قابل‌اجرا باید چنین باشد:
 
-- `contracts` imports no project domain module.
-- `core` may depend on contracts and configuration primitives only.
-- Sections 2–6 may depend on contracts and the lower-level interfaces explicitly declared for them; they must not import peer implementation internals.
-- Section 5 exposes a narrow interaction port. Section 4 and other callers submit typed requests; they never call OS input libraries directly.
-- Section 6 consumes snapshots/observations and emits reports; it cannot call Section 5.
-- Section 7 composes public interfaces. It must not reimplement their business logic.
-- No circular imports. No reaching into another section's private helpers. Cross-section communication uses contracts and declared protocols only.
+- `contracts` هیچ ماژول دامنه‌ای از پروژه را import نمی‌کند.
+- `core` فقط می‌تواند به قراردادها و اجزای پایه پیکربندی وابسته باشد.
+- بخش‌های ۲ تا ۶ می‌توانند به قراردادها و رابط‌های لایه‌های پایین‌تر که صراحتاً تعریف شده‌اند وابسته باشند؛ نباید جزئیات پیاده‌سازی داخلی بخش‌های هم‌سطح را import کنند.
+- بخش ۵ یک درگاه محدود تعامل ارائه می‌کند. فراخوان‌ها در بخش ۴ و سایر بخش‌ها درخواست نوع‌دار ارسال می‌کنند و هرگز مستقیماً کتابخانه‌های ورودی سیستم‌عامل را فراخوانی نمی‌کنند.
+- بخش ۶ Snapshot/Observation مصرف و Report تولید می‌کند؛ اجازه فراخوانی بخش ۵ را ندارد.
+- بخش ۷ رابط‌های عمومی را به هم متصل می‌کند و نباید منطق کسب‌وکار آن‌ها را دوباره پیاده‌سازی کند.
+- import حلقوی ممنوع است. دسترسی به توابع خصوصی بخش دیگر ممنوع است. ارتباط بین بخش‌ها از طریق قراردادها و پروتکل‌های اعلام‌شده انجام می‌شود.
 
-### Explicit overlap resolutions
+### تعیین مالکیت در موارد هم‌پوشانی
 
-| Potential overlap | Canonical owner | Boundary |
+| موضوع دارای احتمال هم‌پوشانی | مالک مرجع | مرز مسئولیت |
 |---|---|---|
-| Application state vs desktop state vs terminal state | Core / Desktop / Terminal respectively | App workflow state, raw OS facts, and MT5 facts are separate models. |
-| Screenshot capture vs image interpretation | Desktop capture interface / Vision | Capture obtains pixels; Vision interprets them. |
-| OCR vs broker/account reading | Vision / Broker | Vision extracts text; Broker assigns field meaning and validates identity. |
-| Generic coordinates vs chart coordinates | Vision / Charts | Screen transforms vs calibrated chart-local price/time mapping. |
-| Chart reading vs chart analysis | Charts / Intelligence | Pixels and visible chart facts vs market interpretation. |
-| Existing drawing detection vs drawing mutation | Charts / Chart Tools | Read/identify vs create/edit/delete. |
-| High-level action intent vs physical input | Feature module / Interaction | Feature submits request; Interaction is the only input executor. |
-| Safety policy vs enforcement | Manual Trading policy / Interaction guard | One canonical prohibition policy; guard enforces it. |
-| Monitoring vs component status | Monitoring / owning component | Components expose observations; Monitoring aggregates and schedules checks. |
-| Data persistence vs data interpretation | Storage / domain owner | Storage persists typed records; domain modules own meaning. |
-| UI presentation vs business logic | Interface / domain owner | UI renders and dispatches; domain modules decide and validate. |
+| وضعیت برنامه در برابر وضعیت دسکتاپ و ترمینال | Core / Desktop / Terminal | وضعیت گردش‌کار برنامه، واقعیت‌های خام سیستم‌عامل و واقعیت‌های MT5 مدل‌های جدا هستند. |
+| ثبت تصویر صفحه در برابر تفسیر تصویر | Desktop / Vision | Desktop پیکسل‌ها را ثبت می‌کند؛ Vision آن‌ها را تفسیر می‌کند. |
+| OCR در برابر خواندن اطلاعات کارگزار/حساب | Vision / Broker | Vision متن را استخراج می‌کند؛ Broker معنای فیلد را تعیین و هویت را اعتبارسنجی می‌کند. |
+| مختصات عمومی در برابر مختصات نمودار | Vision / Charts | تبدیل مختصات صفحه در برابر نگاشت کالیبره‌شده قیمت/زمان نمودار. |
+| خواندن نمودار در برابر تحلیل نمودار | Charts / Intelligence | پیکسل و واقعیت قابل‌مشاهده در برابر تفسیر بازار. |
+| تشخیص ترسیم موجود در برابر تغییر ترسیم | Charts / Chart Tools | خواندن/شناسایی در برابر ایجاد/ویرایش/حذف. |
+| قصد سطح بالای اقدام در برابر ورودی فیزیکی | ماژول قابلیت / Interaction | ماژول قابلیت درخواست می‌فرستد؛ Interaction تنها اجراکننده ورودی است. |
+| سیاست ایمنی در برابر اجرای سیاست | Manual Trading / Interaction Guard | یک سیاست مرجع ممنوعیت؛ Guard آن را اجرا می‌کند. |
+| پایش در برابر وضعیت داخلی مؤلفه | Monitoring / مالک مؤلفه | مؤلفه‌ها مشاهده ارائه می‌دهند؛ Monitoring آن‌ها را تجمیع و بررسی‌ها را زمان‌بندی می‌کند. |
+| ذخیره‌سازی در برابر تفسیر داده | Storage / مالک دامنه | Storage رکورد نوع‌دار را ذخیره می‌کند؛ ماژول دامنه معنای آن را تعیین می‌کند. |
+| نمایش رابط کاربری در برابر منطق کسب‌وکار | Interface / مالک دامنه | رابط نمایش و ارسال درخواست را انجام می‌دهد؛ ماژول دامنه تصمیم می‌گیرد و اعتبارسنجی می‌کند. |
 
-If a new requirement appears to fit two modules, do not implement it twice. Update the ownership table and contract first, then assign one canonical owner.
+اگر نیاز جدیدی ظاهراً به دو ماژول مربوط است، آن را دوبار پیاده‌سازی نکنید. ابتدا جدول مالکیت و قرارداد را به‌روزرسانی کنید و سپس فقط یک مالک مرجع تعیین کنید.
 
-## 5. Marginal dependency management
+## ۵. مدیریت وابستگی‌ها با حداقل‌گرایی
 
-Dependencies are approved individually, not added because they are popular or convenient.
+هر وابستگی باید جداگانه تأیید شود؛ صرف محبوب‌بودن یا راحتی، دلیل افزودن بسته نیست.
 
-For every proposed package or service, record:
-1. Exact capability required and the owning section.
-2. Why the Python standard library or an existing approved dependency is insufficient.
-3. Whether it introduces native binaries, OS permissions, background services, network access, telemetry, external data, or licensing obligations.
-4. Supported Python/Windows versions and reproducible installation method.
-5. Security, privacy, supply-chain, and maintenance risks.
-6. Test seam and replacement strategy.
-7. Lock-file and license evidence.
+برای هر بسته یا سرویس پیشنهادی، موارد زیر ثبت شود:
+۱. قابلیت دقیق موردنیاز و بخش مالک آن.
+۲. دلیل ناکافی‌بودن کتابخانه استاندارد Python یا وابستگی تأییدشده موجود.
+۳. اینکه آیا وابستگی، باینری بومی، مجوز سیستم‌عامل، سرویس پس‌زمینه، دسترسی شبکه، تله‌متری یا تعهد مجوز نرم‌افزاری ایجاد می‌کند.
+۴. نسخه‌های پشتیبانی‌شده Python/Windows و روش نصب قابل‌بازتولید.
+۵. ریسک‌های امنیتی، حریم خصوصی، زنجیره تأمین و نگهداری.
+۶. محل اتصال تست و راهبرد جایگزینی.
+۷. شواهد فایل قفل و مجوز.
 
-Rules:
-- No dependency may bypass the visual-only or manual-only boundary.
-- No network market-data provider, trading API, MT5 Python API, EA, or bridge.
-- No direct OS input library outside the Section 5 adapter.
-- OCR, computer vision, GUI automation, database, and UI frameworks must be selected through a documented decision record and tested in the target Windows environment.
-- Pin and lock all runtime and development dependencies; use hashes where supported.
-- Avoid duplicate libraries that solve the same responsibility.
-- Optional dependencies must remain optional and fail closed when unavailable.
-- A dependency is not accepted until its license, transitive dependencies, vulnerabilities, and actual runtime behavior are reviewed.
+قواعد:
+- هیچ وابستگی نباید مرزهای فقط‌بصری یا فقط‌دستی پروژه را دور بزند.
+- ارائه‌دهنده داده بازار از طریق شبکه، API معاملاتی، MT5 Python API، EA یا Bridge ممنوع است.
+- استفاده مستقیم از کتابخانه ورودی سیستم‌عامل خارج از آداپتور بخش ۵ ممنوع است.
+- کتابخانه‌های OCR، بینایی ماشین، خودکارسازی GUI، پایگاه داده و رابط کاربری باید از طریق تصمیم معماری مستند انتخاب و در محیط هدف Windows آزمایش شوند.
+- تمام وابستگی‌های زمان اجرا و توسعه باید Pin و Lock شوند؛ در صورت پشتیبانی، Hash نیز ثبت شود.
+- از افزودن چند کتابخانه برای یک مسئولیت واحد خودداری شود.
+- وابستگی اختیاری باید واقعاً اختیاری بماند و در صورت نبود، رفتار امن و Fail-Closed داشته باشد.
+- وابستگی تا زمان بررسی مجوز، وابستگی‌های انتقالی، آسیب‌پذیری‌ها و رفتار واقعی زمان اجرا پذیرفته نیست.
 
-## 6. Section lock / release gate — no debt moves forward
+## ۶. دروازه قفل بخش / انتشار — انتقال بدهی به بخش بعد ممنوع
 
-A section is **OPEN** while being implemented. It becomes **CANDIDATE** only after its author reports complete evidence. It becomes **LOCKED** only after an independent acceptance review passes every gate below. A locked section is immutable for downstream work except through a reviewed change request.
+وضعیت یک بخش در زمان پیاده‌سازی **OPEN** است. فقط پس از ارائه شواهد کامل می‌تواند **CANDIDATE** شود. بخش تنها زمانی **LOCKED** است که بازبینی مستقل تمام معیارهای زیر را تأیید کند. بخش قفل‌شده برای کار بخش‌های بعدی تغییرناپذیر است، مگر از طریق درخواست تغییرِ بررسی‌شده.
 
-### Mandatory lock checklist
+### چک‌لیست اجباری قفل
 
-- [ ] Scope and ownership are complete; no duplicated responsibility or undocumented interface.
-- [ ] All assigned production files contain real implementations; no empty modules, stubs, fake behavior, or unapproved TODOs.
-- [ ] Unit tests pass; integration tests for the section's declared boundaries pass.
-- [ ] Visual/real-terminal tests pass wherever the section claims real MT5 behavior.
-- [ ] Safety tests pass; no forbidden trading path or input bypass exists.
-- [ ] Line and branch coverage meet the project threshold: at least 95% for production logic, and 100% branch coverage for safety-critical policy/guard code. Exclusions require explicit, reviewed justification.
-- [ ] Static typing, lint, formatting, architecture/import checks, and security scans pass with no unexplained suppression.
-- [ ] No known failing, flaky, skipped-without-justification, or quarantined test.
-- [ ] No unresolved high/critical security issue, dependency/license issue, defect, or accepted-but-undocumented technical debt.
-- [ ] Documentation, actual tree, configuration, and test evidence agree.
-- [ ] Reproducible install/build/test succeeds from a clean checkout using the committed lock file.
-- [ ] Evidence is archived: commit SHA, exact commands, tool versions, test output, coverage report, scan results, and real-terminal evidence where required.
-- [ ] Review confirms no unrelated changes and no scope leakage.
+- [ ] محدوده و مالکیت کامل است؛ مسئولیت تکراری یا رابط مستندنشد‌ه وجود ندارد.
+- [ ] تمام فایل‌های تولیدیِ تخصیص‌یافته پیاده‌سازی واقعی دارند؛ ماژول خالی، Stub، رفتار ساختگی یا TODO تأییدنشده وجود ندارد.
+- [ ] تست‌های واحد موفق‌اند؛ تست‌های یکپارچه‌سازی مرزهای اعلام‌شده بخش نیز موفق‌اند.
+- [ ] تست‌های بصری/ترمینال واقعی هرجا که بخش ادعای رفتار واقعی MT5 دارد، موفق‌اند.
+- [ ] تست‌های ایمنی موفق‌اند؛ هیچ مسیر معاملاتی ممنوع یا دورزدن درگاه ورودی وجود ندارد.
+- [ ] پوشش خط و شاخه برای منطق تولیدی حداقل ۹۵٪ است؛ کد حیاتی سیاست/Guard ایمنی باید ۱۰۰٪ پوشش شاخه‌ای داشته باشد. هر استثنا به توجیه صریح و بازبینی‌شده نیاز دارد.
+- [ ] بررسی نوع‌ها، Lint، قالب‌بندی، معماری/import و اسکن امنیتی بدون خطا و بدون Suppression بی‌توضیح موفق‌اند.
+- [ ] هیچ تست ناموفق، ناپایدار، Skip‌شده بدون توجیه یا قرنطینه‌شده باقی نمانده است.
+- [ ] هیچ مشکل امنیتی با شدت بالا/بحرانی، مشکل وابستگی/مجوز، نقص یا بدهی فنی پذیرفته‌شده اما مستندنشد‌ه حل‌نشده باقی نمانده است.
+- [ ] مستندات، درخت واقعی، پیکربندی و شواهد تست با هم سازگارند.
+- [ ] نصب/ساخت/تست قابل‌بازتولید از Checkout تمیز با فایل قفل‌شده موفق است.
+- [ ] شواهد بایگانی شده‌اند: SHA کامیت، فرمان‌های دقیق، نسخه ابزارها، خروجی تست، گزارش پوشش، نتایج اسکن و شواهد ترمینال واقعی در موارد لازم.
+- [ ] بازبینی تأیید می‌کند تغییر نامرتبط یا خروج از محدوده وجود ندارد.
 
-### Branch and repository synchronization gate
+### دروازه همگام‌سازی شاخه و مخزن
 
-No next section starts while the accepted work is stranded in a divergent branch or has unmerged changes.
+تا وقتی کار پذیرفته‌شده در شاخه‌ای واگرا یا همراه با تغییرات ادغام‌نشده باقی مانده، شروع بخش بعدی ممنوع است.
 
-1. Work from the agreed integration baseline; do not create extra branches for parallel speculative work.
-2. Submit the completed section for review and merge only after its acceptance gate passes.
-3. After merge, update the local checkout from the remote integration branch.
-4. Verify the local integration branch and remote integration branch point to the same commit: **ahead = 0, behind = 0**.
-5. Verify clean working tree, no untracked build/test artifacts, no unresolved conflicts, and no pending cherry-picks/rebases.
-6. Verify CI against the merged commit, not only against a developer's local branch.
-7. Record the lock manifest and only then authorize the next section.
+۱. کار از خط مبنای یکپارچه‌سازی توافق‌شده آغاز شود؛ برای کارهای موازیِ حدسی شاخه‌های اضافی نسازید.  
+۲. بخش تکمیل‌شده برای بازبینی ارائه و فقط پس از عبور از معیار پذیرش ادغام شود.  
+۳. پس از ادغام، Checkout محلی از شاخه یکپارچه‌سازی راه دور به‌روزرسانی شود.  
+۴. تأیید شود شاخه محلی و راه دور دقیقاً به یک Commit اشاره می‌کنند: **ahead = 0 و behind = 0**.  
+۵. درخت کاری تمیز باشد؛ فایل تولیدی/تستیِ بدون رهگیری، تعارض حل‌نشده، Cherry-pick یا Rebase نیمه‌تمام وجود نداشته باشد.  
+۶. CI روی Commit ادغام‌شده سبز باشد، نه فقط روی شاخه محلی توسعه‌دهنده.  
+۷. سند قفل بخش ثبت شود و فقط پس از آن شروع بخش بعد مجاز است.
 
-If any check fails, the project remains at the current section. Do not hide debt by opening another branch, lowering thresholds, deleting tests, or moving unfinished work forward.
+اگر هر بررسی شکست خورد، پروژه در همان بخش می‌ماند. پنهان‌کردن بدهی با ساخت شاخه دیگر، کاهش آستانه‌ها، حذف تست‌ها یا انتقال کار ناتمام به بخش بعد ممنوع است.
 
-### Required lock record
+### اطلاعات اجباری ثبت قفل
 
-Each section must publish a short evidence record containing: section ID, scope, commit SHA, dependency changes, public contracts, files changed, tests run, test counts, line/branch coverage, static/security results, real MT5 test evidence, known limitations (must be zero accepted debt), reviewer decision, and lock date. A lock is revoked if a later change breaks its contract or evidence.
+برای هر بخش یک گزارش شواهد کوتاه منتشر شود که شامل این موارد باشد: شناسه بخش، محدوده، SHA کامیت، تغییرات وابستگی، قراردادهای عمومی، فایل‌های تغییرکرده، تست‌های اجراشده، تعداد تست‌ها، پوشش خط/شاخه، نتایج بررسی ایستا/امنیتی، شواهد تست MT5 واقعی، محدودیت‌های شناخته‌شده (بدهی پذیرفته‌شده باید صفر باشد)، تصمیم بازبین و تاریخ قفل. اگر تغییر بعدی قرارداد یا شواهد را نقض کند، قفل لغو می‌شود.
 
-## 7. Test evidence levels
+## ۷. سطوح شواهد تست
 
-Use explicit labels in reports:
+در گزارش‌ها از برچسب‌های صریح استفاده کنید:
 
-- **L0 — Static:** source, dependency, license, import-boundary, and policy inspection.
-- **L1 — Unit:** deterministic tests of individual functions/classes with controlled fixtures.
-- **L2 — Component integration:** real components connected through their public contracts.
-- **L3 — Visual fixture:** versioned MT5 screenshots with labelled expected recognition/verification results. This proves image handling only, not live GUI operation.
-- **L4 — Live MT5 supervised:** actual Windows desktop and actual MT5 terminal; action, before/after evidence, and verification captured. Required for claims about terminal interaction or native chart tools.
-- **L5 — End-to-end supervised:** complete approved workflow across sections, with audit trail and explicit confirmation that no trading operation occurred.
+- **L0 — ایستا:** بررسی کد، وابستگی، مجوز، مرز import و سیاست.
+- **L1 — واحد:** تست قطعی توابع/کلاس‌های مستقل با Fixtureهای کنترل‌شده.
+- **L2 — یکپارچه‌سازی مؤلفه:** اتصال مؤلفه‌های واقعی از طریق قراردادهای عمومی.
+- **L3 — Fixture بصری:** تصاویر نسخه‌بندی‌شده MT5 با نتایج مورد انتظار و برچسب‌گذاری‌شده برای تشخیص/راستی‌آزمایی. این سطح فقط پردازش تصویر را اثبات می‌کند، نه عملکرد زنده GUI را.
+- **L4 — MT5 زنده تحت نظارت:** دسکتاپ واقعی Windows و ترمینال واقعی MT5؛ اقدام، شواهد قبل/بعد و راستی‌آزمایی ثبت می‌شوند. برای هر ادعای تعامل با ترمینال یا ابزارهای نمودار بومی الزامی است.
+- **L5 — سرتاسری تحت نظارت:** گردش‌کار کاملِ مجاز میان بخش‌ها، همراه با ردپای ممیزی و تأیید صریح اینکه هیچ عملیات معاملاتی انجام نشده است.
 
-Never describe L0–L3 evidence as proof of live MT5 GUI compatibility. Every capability matrix must distinguish implemented, unit-tested, fixture-tested, live-terminal-tested, and locked.
+هرگز شواهد L0 تا L3 را اثبات سازگاری زنده با GUI متاتریدر معرفی نکنید. هر ماتریس قابلیت باید موارد پیاده‌سازی‌شده، تست واحد، تست Fixture، تست ترمینال زنده و وضعیت قفل را جداگانه نشان دهد.
 
-## 8. Historical repository reference — future migration only
+## ۸. مرجع مخزن تاریخی — فقط برای مهاجرت احتمالی آینده
 
-The following repository is recorded at the user's request as a **historical/reference source for a possible future upgrade**:
+مخزن زیر به درخواست کاربر به‌عنوان **منبع تاریخی/مرجع برای ارتقای احتمالی آینده** ثبت شده است:
 
 - https://github.com/Mohammad8917/MetaTrader-5
 
-It is **not** the current project repository, not a dependency, not an implementation baseline, and not authorized for automatic copying or importing. MT5-HUMAN-INTELLIGENCE remains an independent project. Any future reuse or migration requires a separate source audit, exact commit pinning, license and dependency review, architecture mapping, security review, and explicit compatibility/safety tests against this project's visual-only and manual-only rules. No code from that repository may bypass the restrictions in this README.
+این مخزن، مخزن فعلی پروژه نیست؛ وابستگی، خط مبنای پیاده‌سازی یا مجوز کپی/واردکردن خودکار کد نیز محسوب نمی‌شود. MT5-HUMAN-INTELLIGENCE یک پروژه مستقل باقی می‌ماند. هر استفاده مجدد یا مهاجرت احتمالی در آینده نیازمند ممیزی جداگانه منبع، Pin کردن Commit دقیق، بررسی مجوز و وابستگی، تطبیق معماری، بازبینی امنیتی و تست‌های صریح سازگاری/ایمنی با قواعد فقط‌بصری و فقط‌دستی این پروژه است. هیچ کدی از آن مخزن مجاز نیست محدودیت‌های این README را دور بزند.
 
-## 9. Current implementation status
+## ۹. وضعیت فعلی پیاده‌سازی
 
-The tree and seven-section plan above define the target architecture only. They do not assert that the modules exist, that any percentage of the product is implemented, or that live MT5 behavior has been proven. Record progress only against committed code and reproducible test evidence.
+درخت و برنامه هفت‌بخشی بالا فقط معماری هدف را تعریف می‌کنند. این موارد ادعا نمی‌کنند که ماژول‌ها در حال حاضر وجود دارند، پیاده‌سازی شده‌اند یا درصدی از محصول تکمیل شده است؛ همچنین اثباتی برای رفتار زنده MT5 نیستند. پیشرفت فقط بر اساس کد Commit‌شده و شواهد تست قابل‌بازتولید ثبت شود.
 
-**Initial state:** architecture defined; implementation and section locks pending.
+**وضعیت اولیه:** معماری تعریف شده است؛ پیاده‌سازی و قفل بخش‌ها در انتظار انجام و تأیید هستند.
