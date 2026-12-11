@@ -98,7 +98,7 @@ Contracts must be immutable where practical, typed, versioned when compatibility
 **Single responsibility:** transform captured pixels into evidence-backed visual recognition results. It does not own screen capture, window discovery, mouse/keyboard execution, market analysis, or account operations.
 
 **Responsibilities**
-- Screenshot acquisition is requested through the Section 2 capture interface; image preprocessing and visual interpretation are owned here.
+- Screenshot capture is owned by Section 2 through `desktop/screen_capture.py`; this section receives captured pixels and owns image preprocessing and visual interpretation.
 - OCR, text-region detection, UI element detection, image matching, confidence scoring, and ambiguity handling.
 - General screen-to-image coordinate mapping and evidence-region extraction.
 - Visually read broker name, server, account identifier where permitted, account type, and account currency only when actually visible.
@@ -292,7 +292,6 @@ MT5-HUMAN-INTELLIGENCE/
 │       │   ├── resolution_detector.py
 │       │   └── desktop_state.py
 │       ├── vision/
-│       │   ├── screen_capture.py
 │       │   ├── image_preprocessor.py
 │       │   ├── image_analyzer.py
 │       │   ├── object_detector.py
