@@ -290,7 +290,8 @@ MT5-HUMAN-INTELLIGENCE/
 │       │   ├── window_focus.py
 │       │   ├── display_manager.py
 │       │   ├── resolution_detector.py
-│       │   └── desktop_state.py
+│       │   ├── desktop_state.py
+│       │   └── screen_capture.py
 │       ├── vision/
 │       │   ├── image_preprocessor.py
 │       │   ├── image_analyzer.py
