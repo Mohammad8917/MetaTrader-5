@@ -455,3 +455,40 @@ def test_plateau_midpoint_for_three_equal_bars(
     assert len(pivots) == 1
     assert pivots[0].pivot_index == 2
     assert pivots[0].confirmation_index == 4
+
+def test_confirmed_pivots_are_invariant_to_future_bar_mutations() -> None:
+    bars = (
+        bar(0, "10", "8"),
+        bar(1, "12", "7"),
+        bar(2, "11", "8"),
+        bar(3, "9", "6"),
+        bar(4, "10", "7"),
+        bar(5, "13", "8"),
+        bar(6, "11", "9"),
+        bar(7, "10", "7"),
+        bar(8, "12", "8"),
+        bar(9, "9", "9"),
+    )
+
+    def collect(sequence: tuple[OHLCBar, ...]) -> tuple[ConfirmedPivot, ...]:
+        detector = ConfirmedPivotDetector(1, 1)
+        return tuple(event for item in sequence for event in detector.update(item))
+
+    complete_events = collect(bars)
+    assert complete_events
+
+    for cutoff in range(3, len(bars)):
+        expected_prefix_events = tuple(
+            event for event in complete_events if event.confirmation_index < cutoff
+        )
+        assert collect(bars[:cutoff]) == expected_prefix_events
+
+        mutated_future = tuple(
+            bar(index, "1000", "999") if index % 2 == 0 else bar(index, "2", "1")
+            for index in range(cutoff, len(bars))
+        )
+        mutated_events = collect(bars[:cutoff] + mutated_future)
+        assert tuple(
+            event for event in mutated_events if event.confirmation_index < cutoff
+        ) == expected_prefix_events
+
