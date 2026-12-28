@@ -9,6 +9,7 @@ import pytest
 from metatrader.adapters.metatrader.market_data import (
     MetaTrader5MarketDataError,
     MetaTrader5MarketDataObservationAdapter,
+    _identify_current_bar,
     _materialize_rows,
     _read_row_field,
 )
@@ -16,6 +17,7 @@ from metatrader.adapters.metatrader.session import MetaTrader5SessionOwner
 from metatrader.domain.market_data.rates import (
     BarCompletion,
     CompletionEvidence,
+    HistoryCoverage,
     MarketDataBatch,
     MarketDataRequest,
     MarketTimeframe,
@@ -216,6 +218,7 @@ def test_adapter_accepts_empty_history_without_fabricating_bars() -> None:
             CompletionEvidence.MALFORMED,
         ),
         (None, RuntimeError("current bar query failed"), CompletionEvidence.UNAVAILABLE),
+        ("bad", None, CompletionEvidence.MALFORMED),
     ],
 )
 def test_current_bar_evidence_failures_never_mark_bars_closed(
@@ -231,6 +234,8 @@ def test_current_bar_evidence_failures_never_mark_bars_closed(
 
     assert batch.completion_evidence is evidence
     assert batch.current_bar_open_time_utc is None
+    assert batch.completion_diagnostic is not None
+    assert batch.history_coverage is HistoryCoverage.UNKNOWN
     assert all(bar.completion is BarCompletion.UNKNOWN for bar in batch.bars)
     assert api.shutdown_calls == 1
 
@@ -244,6 +249,7 @@ def test_history_row_after_current_marker_invalidates_completion_evidence() -> N
 
     assert batch.completion_evidence is CompletionEvidence.MALFORMED
     assert batch.current_bar_open_time_utc is None
+    assert batch.completion_diagnostic == "history contains a bar later than the current bar marker"
     assert all(bar.completion is BarCompletion.UNKNOWN for bar in batch.bars)
 
 
@@ -579,3 +585,11 @@ def test_materialize_rows_rejects_none_directly() -> None:
 def test_read_row_field_rejects_non_callable_getter() -> None:
     with pytest.raises(MetaTrader5MarketDataError, match="does not support named fields"):
         _read_row_field(NonCallableGetter(), "time")
+
+
+def test_identify_current_bar_reports_none_response_directly() -> None:
+    evidence, current_open, diagnostic = _identify_current_bar(None, _NOW)
+
+    assert evidence is CompletionEvidence.UNAVAILABLE
+    assert current_open is None
+    assert diagnostic == "copy_rates_from_pos returned None"
