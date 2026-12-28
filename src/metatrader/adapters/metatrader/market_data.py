@@ -15,6 +15,7 @@ from metatrader.adapters.metatrader.session import (
 from metatrader.domain.market_data.rates import (
     BarCompletion,
     CompletionEvidence,
+    HistoryCoverage,
     MarketDataBatch,
     MarketDataRequest,
     SourceBarObservation,
@@ -128,21 +129,32 @@ def _parse_rate_row(
 def _identify_current_bar(
     raw: object | None,
     retrieved_at: datetime,
-) -> tuple[CompletionEvidence, datetime | None]:
+    query_error: str | None = None,
+) -> tuple[CompletionEvidence, datetime | None, str | None]:
+    if query_error is not None:
+        return CompletionEvidence.UNAVAILABLE, None, query_error
     if raw is None:
-        return CompletionEvidence.UNAVAILABLE, None
+        return CompletionEvidence.UNAVAILABLE, None, "copy_rates_from_pos returned None"
     try:
         rows = _materialize_rows(raw, "copy_rates_from_pos")
         if not rows:
-            return CompletionEvidence.UNAVAILABLE, None
+            return CompletionEvidence.UNAVAILABLE, None, "copy_rates_from_pos returned no rows"
         if len(rows) != 1:
-            return CompletionEvidence.MALFORMED, None
+            return (
+                CompletionEvidence.MALFORMED,
+                None,
+                f"copy_rates_from_pos returned {len(rows)} rows; expected exactly one",
+            )
         current_open = _parse_epoch_seconds(_read_row_field(rows[0], "time"), "current bar time")
-    except MetaTrader5MarketDataError:
-        return CompletionEvidence.MALFORMED, None
+    except MetaTrader5MarketDataError as exc:
+        return CompletionEvidence.MALFORMED, None, str(exc)
     if current_open > retrieved_at:
-        return CompletionEvidence.MALFORMED, None
-    return CompletionEvidence.IDENTIFIED, current_open
+        return (
+            CompletionEvidence.MALFORMED,
+            None,
+            "current bar open time is later than the retrieval timestamp",
+        )
+    return CompletionEvidence.IDENTIFIED, current_open, None
 
 
 class MetaTrader5MarketDataObservationAdapter:
@@ -195,6 +207,7 @@ class MetaTrader5MarketDataObservationAdapter:
             rows = _materialize_rows(raw_rates, "copy_rates_range")
             parsed_rates = tuple(_parse_rate_row(row) for row in rows)
 
+            current_query_error: str | None = None
             try:
                 current_raw = api.copy_rates_from_pos(
                     request.symbol,
@@ -202,8 +215,14 @@ class MetaTrader5MarketDataObservationAdapter:
                     0,
                     1,
                 )
-            except Exception:
+            except Exception as exc:
                 current_raw = None
+                current_query_error = f"copy_rates_from_pos raised: {exc}"
+            else:
+                if current_raw is None:
+                    current_query_error = (
+                        f"copy_rates_from_pos returned None: {last_error_message(api)}"
+                    )
 
             try:
                 retrieved_at = self._clock()
@@ -215,10 +234,15 @@ class MetaTrader5MarketDataObservationAdapter:
                 raise MetaTrader5MarketDataError("market data clock must return an aware datetime")
             retrieved_at = retrieved_at.astimezone(UTC)
 
-            evidence, current_open = _identify_current_bar(current_raw, retrieved_at)
+            evidence, current_open, completion_diagnostic = _identify_current_bar(
+                current_raw,
+                retrieved_at,
+                current_query_error,
+            )
             if current_open is not None and any(rate[0] > current_open for rate in parsed_rates):
                 evidence = CompletionEvidence.MALFORMED
                 current_open = None
+                completion_diagnostic = "history contains a bar later than the current bar marker"
 
             try:
                 bars: list[SourceBarObservation] = []
@@ -253,6 +277,8 @@ class MetaTrader5MarketDataObservationAdapter:
                     retrieved_at_utc=retrieved_at,
                     completion_evidence=evidence,
                     current_bar_open_time_utc=current_open,
+                    history_coverage=HistoryCoverage.UNKNOWN,
+                    completion_diagnostic=completion_diagnostic,
                 )
             except (TypeError, ValueError) as exc:
                 raise MetaTrader5MarketDataError(
