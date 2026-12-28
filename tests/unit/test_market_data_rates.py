@@ -50,8 +50,27 @@ def make_bar(
 
 def test_market_timeframe_contains_supported_native_periods() -> None:
     assert {item.value for item in MarketTimeframe} == {
-        "M1", "M2", "M3", "M4", "M5", "M6", "M10", "M12", "M15", "M20",
-        "M30", "H1", "H2", "H3", "H4", "H6", "H8", "H12", "D1", "W1", "MN1",
+        "M1",
+        "M2",
+        "M3",
+        "M4",
+        "M5",
+        "M6",
+        "M10",
+        "M12",
+        "M15",
+        "M20",
+        "M30",
+        "H1",
+        "H2",
+        "H3",
+        "H4",
+        "H6",
+        "H8",
+        "H12",
+        "D1",
+        "W1",
+        "MN1",
     }
 
 
@@ -212,9 +231,7 @@ def test_source_bar_rejects_non_finite_price(price: Decimal) -> None:
         (Decimal("1.3"), Decimal("1.15"), "low <= open/close <= high"),
     ],
 )
-def test_source_bar_rejects_inconsistent_ohlc(
-    high: Decimal, low: Decimal, message: str
-) -> None:
+def test_source_bar_rejects_inconsistent_ohlc(high: Decimal, low: Decimal, message: str) -> None:
     with pytest.raises(ValueError, match=message):
         SourceBarObservation(
             symbol="EURUSD.a",
