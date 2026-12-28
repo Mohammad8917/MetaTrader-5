@@ -1,49 +1,26 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from contextlib import contextmanager
 from datetime import UTC, datetime
 from importlib import import_module
 from math import isfinite
-from threading import Lock
-from typing import TYPE_CHECKING, Protocol, cast
+from typing import TYPE_CHECKING, cast
 
 from metatrader.adapters.metatrader.metadata_mapper import map_terminal_snapshot
+from metatrader.adapters.metatrader.session import (
+    _MAX_TIMEOUT_MS,
+    MetaTrader5Api,
+    MetaTrader5ConnectionError,
+    MetaTrader5DependencyError,
+    MetaTrader5SessionOwner,
+)
+from metatrader.adapters.metatrader.session import _shutdown_session as _shutdown_session
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
-
     from metatrader.domain.market_data.terminal_context import (
         InstrumentDescriptor,
         TerminalSnapshot,
     )
-
-_PROCESS_LOCK = Lock()
-_MAX_TIMEOUT_MS = 2_147_483_647
-
-
-class MetaTrader5DependencyError(RuntimeError):
-    """Raised when the optional MetaTrader5 Python package is unavailable."""
-
-
-class MetaTrader5ConnectionError(RuntimeError):
-    """Raised when the local terminal cannot provide a valid observation."""
-
-
-class MetaTrader5Api(Protocol):
-    """Minimal read-only surface required from the official MetaTrader5 module."""
-
-    def initialize(self, *args: object, **kwargs: object) -> bool: ...
-
-    def shutdown(self) -> None: ...
-
-    def terminal_info(self) -> object | None: ...
-
-    def account_info(self) -> object | None: ...
-
-    def symbols_get(self) -> Sequence[object] | None: ...
-
-    def last_error(self) -> object: ...
 
 
 def _to_mapping(value: object, field_name: str) -> Mapping[str, object]:
@@ -57,21 +34,15 @@ def _to_mapping(value: object, field_name: str) -> Mapping[str, object]:
     raise MetaTrader5ConnectionError(f"MT5 {field_name} response has an unsupported shape")
 
 
-def _shutdown_session(api: MetaTrader5Api, primary_error: BaseException | None) -> None:
-    try:
-        api.shutdown()
-    except Exception as exc:
-        if primary_error is None:
-            raise MetaTrader5ConnectionError("MT5 shutdown failed") from exc
-        primary_error.add_note("MT5 shutdown also failed while another error was active")
-
-
 class MetaTrader5ObservationAdapter:
     """Read-only adapter over MetaQuotes' process-global MetaTrader5 Python API.
 
     It attaches to the already-running terminal, captures only allowlisted
     terminal/account/symbol metadata, and always detaches the Python API session.
     No order, position mutation, or trade-execution method is exposed.
+
+    A shared session owner may be injected by the composition boundary so that
+    metadata and future market-data adapters use the same lifecycle policy.
     """
 
     def __init__(
@@ -79,23 +50,32 @@ class MetaTrader5ObservationAdapter:
         terminal_path: str | None = None,
         timeout_seconds: float = 15.0,
         api: MetaTrader5Api | None = None,
+        session_owner: MetaTrader5SessionOwner | None = None,
     ) -> None:
-        if terminal_path is not None:
-            if not isinstance(terminal_path, str) or not terminal_path.strip():
-                raise ValueError("terminal_path must be non-empty text when supplied")
-            terminal_path = terminal_path.strip()
-        if (
-            isinstance(timeout_seconds, bool)
-            or not isinstance(timeout_seconds, (int, float))
-            or not isfinite(timeout_seconds)
-            or timeout_seconds <= 0
-        ):
-            raise ValueError("timeout_seconds must be finite and positive")
-        timeout_ms = max(1, int(timeout_seconds * 1000))
-        if timeout_ms > _MAX_TIMEOUT_MS:
-            raise ValueError("timeout_seconds exceeds the supported MT5 timeout range")
-        self._terminal_path = terminal_path
-        self._timeout_ms = timeout_ms
+        if session_owner is not None:
+            if terminal_path is not None or timeout_seconds != 15.0:
+                raise ValueError(
+                    "terminal_path and timeout_seconds must be configured on session_owner"
+                )
+            self._timeout_ms = session_owner.timeout_ms
+            self._session_owner = session_owner
+        else:
+            if terminal_path is not None:
+                if not isinstance(terminal_path, str) or not terminal_path.strip():
+                    raise ValueError("terminal_path must be non-empty text when supplied")
+                terminal_path = terminal_path.strip()
+            if (
+                isinstance(timeout_seconds, bool)
+                or not isinstance(timeout_seconds, (int, float))
+                or not isfinite(timeout_seconds)
+                or timeout_seconds <= 0
+            ):
+                raise ValueError("timeout_seconds must be finite and positive")
+            timeout_ms = max(1, int(timeout_seconds * 1000))
+            if timeout_ms > _MAX_TIMEOUT_MS:
+                raise ValueError("timeout_seconds exceeds the supported MT5 timeout range")
+            self._timeout_ms = timeout_ms
+            self._session_owner = MetaTrader5SessionOwner(terminal_path, timeout_ms)
         self._api = api
 
     def _load_api(self) -> MetaTrader5Api:
@@ -110,35 +90,9 @@ class MetaTrader5ObservationAdapter:
             ) from exc
         return cast("MetaTrader5Api", module)
 
-    @staticmethod
-    def _last_error(api: MetaTrader5Api) -> str:
-        try:
-            return str(api.last_error())
-        except Exception:
-            return "unavailable"
-
-    @contextmanager
-    def _session(self, api: MetaTrader5Api) -> Iterator[MetaTrader5Api]:
-        with _PROCESS_LOCK:
-            args = (self._terminal_path,) if self._terminal_path is not None else ()
-            try:
-                initialized = api.initialize(*args, timeout=self._timeout_ms)
-            except Exception as exc:
-                raise MetaTrader5ConnectionError("MT5 initialize raised an exception") from exc
-            if initialized is not True:
-                raise MetaTrader5ConnectionError(f"MT5 initialize failed: {self._last_error(api)}")
-            primary_error: BaseException | None = None
-            try:
-                yield api
-            except BaseException as exc:
-                primary_error = exc
-                raise
-            finally:
-                _shutdown_session(api, primary_error)
-
     def capture_snapshot(self) -> TerminalSnapshot:
         api = self._load_api()
-        with self._session(api) as session:
+        with self._session_owner.session(api) as session:
             try:
                 terminal_raw = session.terminal_info()
             except Exception as exc:

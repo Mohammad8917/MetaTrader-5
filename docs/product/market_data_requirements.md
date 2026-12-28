@@ -174,22 +174,27 @@ Live acceptance must be performed against the actual supported MT5 terminal and 
 
 This section records the implementation boundary observed during the document review; it is not a declaration that the complete market-data requirements have been met.
 
-The destination already contains:
+The destination contains:
 
 - `TerminalContext`, `BrokerIdentity`, `InstrumentDescriptor`, and `TerminalSnapshot` in `src/metatrader/domain/market_data/terminal_context.py`.
 - `map_terminal_snapshot` in `src/metatrader/adapters/metatrader/metadata_mapper.py`, which maps an allowlisted subset of local terminal/account/symbol metadata and avoids retaining credentials and unrelated account fields.
-- `TerminalObservationPort` in `src/metatrader/application/ports/terminal_observation.py`, which defines read-only terminal metadata observation.
-- `MetaTrader5ObservationAdapter` in `src/metatrader/adapters/metatrader/python_api.py`, which implements the existing port using the official optional MetaTrader5 Python API, a process-global lock, bounded initialization, safe shutdown, and allowlisted metadata mapping. It does not expose order or position mutation methods.
-- `OHLCBar`, `ConfirmedPivot`, and `ConfirmedPivotDetector` in `src/metatrader/domain/analysis/pivots.py`, including Decimal OHLC values, timezone-aware timestamps, completed-bar checks, ordered input, and causal pivot confirmation.
+- `TerminalObservationPort` in `src/metatrader/application/ports/terminal_observation.py`, which remains read-only terminal metadata observation.
+- `MetaTrader5SessionOwner` in `src/metatrader/adapters/metatrader/session.py`, which owns the process-global MT5 lock, initialization, and shutdown lifecycle.
+- `MetaTrader5ObservationAdapter` in `src/metatrader/adapters/metatrader/python_api.py`, which implements the metadata port through the shared session owner and does not expose order or position mutation methods.
+- `MarketTimeframe`, `MarketDataRequest`, `SourceBarObservation`, `MarketDataBatch`, `BarCompletion`, `CompletionEvidence`, and `HistoryCoverage` in `src/metatrader/domain/market_data/rates.py`. These preserve MT5 bar-open time separately from the completed-bar close-time semantics of the analysis model.
+- `MarketDataObservationPort` in `src/metatrader/application/ports/market_data_observation.py` and `MetaTrader5MarketDataObservationAdapter` in `src/metatrader/adapters/metatrader/market_data.py`. The adapter uses `copy_rates_range` for history and `copy_rates_from_pos(..., 0, 1)` to identify the terminal's current bar. It requires an explicitly injected `MetaTrader5SessionOwner`.
+- `OHLCBar`, `ConfirmedPivot`, and `ConfirmedPivotDetector` in `src/metatrader/domain/analysis/pivots.py`, including Decimal OHLC values, timezone-aware close timestamps, completed-bar checks, ordered input, and causal pivot confirmation.
 
-These components cover only their declared contracts. The current observation port exposes terminal snapshot and instrument metadata; it does not establish a bar-history or tick/quote acquisition contract. The current OHLC model is used by pivot analysis; it does not by itself establish historical data retrieval, volume semantics, feed-quality monitoring, persistence, or live MT5 data ingestion.
+The historical-bar adapter preserves UTC source open times and retrieval times, exact requested symbol/timeframe, OHLC values, tick volume, real volume, and spread as separate fields. It converts MT5 float prices through `Decimal(str(value))` without claiming precision beyond the source float or applying undocumented rounding. It classifies bars as closed/provisional only when the current-bar marker is valid; otherwise completion remains unknown. Duplicate, regressing, out-of-range, malformed, and OHLC-inconsistent rows are rejected rather than silently reordered or repaired.
+
+`MarketDataBatch.history_coverage` deliberately remains `UNKNOWN`. The adapter records the requested range and actual returned first/last open times and count, but does not yet prove that the requested range is complete or that the terminal's Max Bars setting did not limit the result. A successful retrieval call is not a completeness guarantee. No close timestamp is inferred from a fixed timeframe duration, and no source bar is automatically converted into the existing analysis `OHLCBar`.
 
 The following remain unproven by the code inspected for this review and require separate implementation and acceptance evidence before being marked complete:
 
 - Live terminal attachment and metadata observation through `MetaTrader5ObservationAdapter`; offline fake-API tests do not prove a real terminal connection.
-- Live historical-bar acquisition and completeness reporting.
-- Tick/quote acquisition and source-specific field semantics.
-- Volume data acquisition and distinction between tick volume and real volume.
+- Live historical-bar acquisition against the target terminal/broker, history completeness, and terminal Max Bars limit reporting.
+- Tick/quote acquisition and source-specific Bid/Ask/Last/tick-flag semantics.
+- Tick-level volume observations or volume-at-price; bar tick volume and real volume are preserved separately but do not establish volume distribution within a bar.
 - Feed freshness, freeze detection, gap classification, and per-symbol health/recovery.
 - History range limits, pagination/chunking, and deterministic reconciliation.
 - Persistence, cache freshness, bounded buffering, and backpressure.
