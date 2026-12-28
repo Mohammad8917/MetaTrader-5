@@ -78,8 +78,7 @@ def test_inner_layers_do_not_import_outer_layers(layer: str) -> None:
     for path in _python_files(layer):
         for imported_module in _imported_modules(path):
             assert not any(
-                _matches_prefix(imported_module, prefix)
-                for prefix in forbidden_prefixes
+                _matches_prefix(imported_module, prefix) for prefix in forbidden_prefixes
             ), (
                 f"{path.relative_to(_SOURCE_ROOT.parent)} imports "
                 f"{imported_module!r}; {layer!r} must not depend on "

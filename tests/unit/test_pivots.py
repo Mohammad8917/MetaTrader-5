@@ -456,6 +456,7 @@ def test_plateau_midpoint_for_three_equal_bars(
     assert pivots[0].pivot_index == 2
     assert pivots[0].confirmation_index == 4
 
+
 def test_confirmed_pivots_are_invariant_to_future_bar_mutations() -> None:
     bars = (
         bar(0, "10", "8"),
@@ -488,7 +489,8 @@ def test_confirmed_pivots_are_invariant_to_future_bar_mutations() -> None:
             for index in range(cutoff, len(bars))
         )
         mutated_events = collect(bars[:cutoff] + mutated_future)
-        assert tuple(
-            event for event in mutated_events if event.confirmation_index < cutoff
-        ) == expected_prefix_events
+        assert (
+            tuple(event for event in mutated_events if event.confirmation_index < cutoff)
+            == expected_prefix_events
+        )
 
