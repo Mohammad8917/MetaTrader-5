@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
 from enum import StrEnum
+from typing import cast
 
 
 class MarketTimeframe(StrEnum):
@@ -172,6 +173,7 @@ class MarketDataBatch:
         if self.completion_evidence is CompletionEvidence.IDENTIFIED:
             if current_open is None:
                 raise ValueError("identified completion evidence requires a current bar open time")
+            current_open = cast(datetime, current_open)
         elif current_open is not None:
             raise ValueError("current bar open time requires identified completion evidence")
 
