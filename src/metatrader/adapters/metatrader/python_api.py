@@ -13,8 +13,8 @@ from metatrader.adapters.metatrader.session import (
     MetaTrader5ConnectionError,
     MetaTrader5DependencyError,
     MetaTrader5SessionOwner,
-    _shutdown_session as _shutdown_session,
 )
+from metatrader.adapters.metatrader.session import _shutdown_session as _shutdown_session
 
 if TYPE_CHECKING:
     from metatrader.domain.market_data.terminal_context import (
