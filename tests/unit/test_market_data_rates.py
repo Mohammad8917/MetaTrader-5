@@ -5,6 +5,7 @@ from decimal import Decimal
 
 import pytest
 
+from metatrader.application.ports.market_data_observation import MarketDataObservationPort
 from metatrader.domain.market_data.rates import (
     BarCompletion,
     CompletionEvidence,
@@ -76,8 +77,8 @@ def test_market_timeframe_contains_supported_native_periods() -> None:
 
 def test_request_normalizes_symbol_and_aware_times_to_utc() -> None:
     local_zone = timezone(timedelta(hours=2))
-    local_start = datetime(2026, 12, 28, 10, 0, tzinfo=local_zone)
-    local_end = datetime(2026, 12, 28, 12, 0, tzinfo=local_zone)
+    local_start = datetime(2026, 12, 28, 12, 0, tzinfo=local_zone)
+    local_end = datetime(2026, 12, 28, 14, 0, tzinfo=local_zone)
 
     request = MarketDataRequest(" EURUSD.a ", MarketTimeframe.M5, local_start, local_end)
 
@@ -545,3 +546,7 @@ def test_batch_rejects_completion_inconsistent_with_current_marker(
             completion_evidence=CompletionEvidence.IDENTIFIED,
             current_bar_open_time_utc=_START + timedelta(minutes=5),
         )
+
+
+def test_market_data_port_exposes_read_only_observation_operation() -> None:
+    assert callable(MarketDataObservationPort.observe_bars)
