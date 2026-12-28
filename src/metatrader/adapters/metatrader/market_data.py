@@ -4,7 +4,7 @@ from collections.abc import Callable, Iterable, Mapping
 from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
 from numbers import Integral, Real
-from typing import TYPE_CHECKING, Protocol, cast
+from typing import Protocol, cast
 
 from metatrader.adapters.metatrader.session import (
     MetaTrader5ConnectionError,
