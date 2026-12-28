@@ -38,14 +38,13 @@ The lifecycle boundary has been extracted into one explicit, injectable session 
 
 The existing metadata adapter now delegates to this owner without changing its public read-only behavior. The historical-bar adapter requires the same owner through explicit injection; it does not create another owner or lock. Any future tick/quote adapter must follow the same rule.
 
-Do not use a hidden global service locator or an untested module-level singleton to share the owner. The composition boundary must be explicit. If the repository has no composition root, identify and add the smallest appropriate composition point rather than allowing adapters to silently create unrelated sessions.
+Do not use a hidden global service locator or an untested module-level singleton to share the owner. For this scope, explicitly injecting the same owner into each adapter is the composition boundary; a broader application composition root can be added when the application bootstrap is established.
 
 A session must not be shared concurrently across threads outside its lock-protected context. API calls must not escape the context manager.
 
 ## Decision 2 — keep separate ports and adapters
 
-- Keep `TerminalObservationPort` and `MetaTrader5ObservationAdapter` responsible for metadata.
-- Keep `TerminalObservationPort` metadata-only.
+- Keep `TerminalObservationPort` and `MetaTrader5ObservationAdapter` responsible for metadata; the metadata port remains unchanged.
 - The dedicated `MarketDataObservationPort` is implemented for source-preserving historical bars.
 - `MetaTrader5MarketDataObservationAdapter` uses the injected shared session owner; future tick/quote acquisition remains a separate extension of this market-data boundary.
 - Keep visual capture on a separate read-only application port and Windows infrastructure adapter. It must not import or call the MetaTrader5 Python API.
@@ -117,11 +116,10 @@ The visual adapter may use the existing optional desktop dependencies, but packa
 
 ## Blocking items and stop rules
 
-1. Confirm the smallest explicit composition boundary for the shared session owner.
-2. Specify the market-data request/response contract and open-time/completion semantics.
-3. Specify the visual capture result contract and supported Windows identity/geometry mechanism.
-4. Implement tests with the contracts before implementing platform/API calls.
-5. Run the full locked CI matrix and live Windows/MT5 acceptance.
+1. Define and implement tick/quote observation with source-specific fields, ordering, and quality semantics.
+2. Define and implement the visual capture result contract and Windows identity/geometry validation.
+3. Establish history completeness, terminal Max Bars limits, pagination, and deterministic reconciliation.
+4. Run live Windows/MT5 acceptance for metadata and historical bars; add live visual acceptance only after the eye adapter exists.
 
 If any of these contracts cannot be supported by the current environment, stop and document the limitation. Do not work around it by duplicating lifecycle code, guessing timestamps, trusting title text, or claiming capability from mocked tests.
 
