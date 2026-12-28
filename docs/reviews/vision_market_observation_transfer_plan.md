@@ -1,6 +1,6 @@
 # Controlled Vision and Market Observation Transfer
 
-**Status:** IN_PROGRESS — shared MT5 session lifecycle implemented and CI-verified; market-data and visual runtime capabilities remain unimplemented; no live MT5 acceptance is claimed.
+**Status:** IN_PROGRESS — shared session lifecycle and source-preserving historical-bar observation are implemented and CI-verified; tick/quote and visual capabilities remain unimplemented; live MT5 acceptance is pending.
 **Baseline:** `main` at `6ad12fbd092d72ba06d433820bc519a3c7d4093a`.
 **Product authority:** `docs/PRODUCT_CAPABILITIES_NOTEBOOK.md` (27 sections).
 **Data contract authority:** `docs/product/market_data_requirements.md`.
@@ -18,7 +18,7 @@ This workstream does not implement OCR, chart interpretation, market analysis, d
 
 - `TerminalContext`, `BrokerIdentity`, `InstrumentDescriptor`, and `TerminalSnapshot` remain the sole terminal/instrument metadata models.
 - `TerminalObservationPort` remains the read-only metadata port; it is not expanded into a visual-capture or market-history catch-all.
-- `MetaTrader5ObservationAdapter` remains the existing owner of the official MT5 API session lifecycle, process-global lock, initialization, and shutdown. A second adapter must not independently initialize/shutdown the same process-global API or introduce a competing lock.
+- `MetaTrader5SessionOwner` is the single lifecycle owner for the process-global MT5 API lock, initialization, and shutdown. `MetaTrader5ObservationAdapter` and `MetaTrader5MarketDataObservationAdapter` use an explicitly injected owner; no adapter may introduce a competing lock or independent lifecycle.
 - `OHLCBar` and `ConfirmedPivotDetector` remain the existing analysis model and detector. No parallel OHLC or Pivot model is permitted.
 - `metadata_mapper.py` remains the only owner of the current allowlisted terminal metadata mapping.
 
@@ -26,20 +26,21 @@ This workstream does not implement OCR, chart interpretation, market analysis, d
 
 ### 3.1 MT5 session ownership
 
-Before adding history/tick calls, refactor or extend the existing adapter through one shared, tested session owner. All MT5 API calls must serialize through the same process-global lock and one lifecycle boundary. Initialization/shutdown ownership must not be duplicated. Failure during initialization, query, and shutdown must preserve the primary error and report cleanup failure without masking it.
+Implemented: `MetaTrader5SessionOwner` serializes initialization, all API calls in the session, and shutdown. The metadata adapter uses it; the historical-bar adapter requires it by injection. Tests cover serialization, initialization failure, query failure, shutdown failure, and primary-error preservation. Future tick/quote adapters must use the same owner.
 
 ### 3.2 Bar timestamp semantics
 
 The existing `OHLCBar.timestamp` denotes a completed bar's **close time**. MT5 `copy_rates_*` records identify bars by **open time**. These meanings must not be conflated.
 
-Before mapping MT5 rates into the existing analysis model, define and test a transport/application observation that preserves the source open timestamp and explicit UTC basis. A close timestamp may be derived only when the exact timeframe/session semantics make it unambiguous. Calendar-month bars, broker sessions, DST, market closures, gaps, and provisional current bars must not be handled by adding a guessed fixed duration. Until a valid close instant and completed status are established, the observation must not be passed to the completed-bar pivot detector.
+Implemented for historical bars: `MarketDataRequest`, `SourceBarObservation`, and `MarketDataBatch` preserve UTC source open times and retrieval time. The adapter identifies the current bar through MT5 position zero; older rows are marked closed only when that marker is valid, the current row is provisional, and all rows remain unknown when the marker is unavailable/malformed. No close time is derived, and these observations are not passed to the completed-bar pivot detector.
 
 ### 3.3 Numeric and quality semantics
 
-- Convert source numeric values to `Decimal` through a documented, deterministic conversion; binary float must not become authoritative domain precision.
-- Keep tick volume, real volume, spread, bid, ask, and last as distinct source-defined values.
-- Preserve missing, unknown, stale, malformed, incomplete, out-of-order, discontinuous, and inconsistent states; never silently fill gaps or synthesize bars.
-- Record requested and actually returned history range, truncation/terminal limits, source time, retrieval time, symbol, timeframe, and provenance.
+- Historical-bar prices are converted with `Decimal(str(value))`, preserving the float's shortest decimal representation without claiming extra precision or rounding to inferred digits.
+- Tick volume, real volume, and spread are preserved as separate fields; bid/ask/last and tick events are not implemented yet.
+- Malformed, incomplete, out-of-order, and inconsistent bars are rejected; duplicate/regressing/out-of-range rows are not silently reordered or synthesized.
+- Requested range, actual first/last returned open times, returned count, source time, retrieval time, exact symbol, and timeframe are preserved.
+- History coverage is explicitly `UNKNOWN`; a successful call is not treated as proof of completeness or freedom from terminal Max Bars limitations.
 
 ### 3.4 Visual capture ownership
 
@@ -49,13 +50,13 @@ Window identity must be validated using process ID, executable path, and expecte
 
 ## 4. Implementation sequence and gates
 
-1. **Baseline and overlap gate:** refresh branch/head, inspect all relevant destination files and tests, and confirm the proposed file paths do not already exist.
-2. **Session contract gate:** define one shared MT5 session owner and tests for initialization, serialization, shutdown, and primary-error preservation.
-3. **Market-data contract gate:** define request/response and quality semantics, including UTC/open-time/provisional-bar handling, before implementing retrieval.
-4. **Visual contract gate:** define immutable capture metadata and a dedicated read-only capture port before implementing Windows capture.
-5. **Unit and negative tests:** cover malformed responses, unknown identity, wrong process, multiple windows, minimized/occluded/unstable windows, invalid image bytes, stale/incomplete data, ordering, duplicates, gaps, and cleanup failures.
-6. **Live acceptance:** run on the supported Windows/MT5 terminal and record commit SHA, terminal build, broker/server, symbol, timeframe, capture dimensions, commands, results, and limitations. Mocks do not count as live evidence.
-7. **Read-back and review:** inspect the resulting diff and tests; open a draft PR. No direct changes to `main`, no force push, and no merge without review.
+1. **Baseline and overlap gate:** complete for the current branch; re-check before every subsequent runtime change.
+2. **Session contract gate:** implemented and unit/CI verified.
+3. **Historical-bar contract gate:** implemented and unit/CI verified; history completeness remains unknown and live acquisition is not accepted.
+4. **Visual contract gate:** not implemented; define immutable capture metadata and a dedicated read-only Windows capture port before runtime capture.
+5. **Unit and negative tests:** session and historical-bar tests are implemented; visual, tick/quote, and live tests remain pending.
+6. **Live acceptance:** pending on the supported Windows/MT5 terminal; record commit SHA, terminal build, broker/server, symbol, timeframe, capture dimensions, commands, results, and limitations. Mocks do not count as live evidence.
+7. **Read-back and review:** inspect the resulting diff and tests; keep the PR draft. No direct changes to `main`, no force push, and no merge without review.
 
 ## 5. Acceptance criteria
 
@@ -69,13 +70,14 @@ Window identity must be validated using process ID, executable path, and expecte
 
 OCR, candle recognition, chart structure, and analysis are explicitly out of scope until this phase passes.
 
-### Ear — initial phase only
+### Ear — initial historical-bar phase
 
-- Uses the existing MT5 API lifecycle owner.
-- Preserves exact broker symbol, timeframe, UTC source timestamp, and retrieval/observation time.
-- Distinguishes open-time from close-time and provisional from completed bars.
-- Preserves volume/spread/tick/quote semantics and all quality limitations.
-- Has negative/boundary tests and live evidence for the actual terminal/broker.
+- The historical-bar port and adapter use the shared MT5 session owner.
+- Exact requested symbol/timeframe, UTC source open time, retrieval time, OHLC, tick volume, real volume, and spread are preserved.
+- Current-bar evidence controls CLOSED/PROVISIONAL/UNKNOWN classification; no close time is guessed.
+- History coverage remains UNKNOWN until source/terminal limit evidence is implemented.
+- Unit/negative tests and CI are green; live evidence for the actual terminal/broker remains pending.
+- Tick/quote acquisition and feed-health monitoring are not yet implemented.
 
 ## 6. Stop conditions
 
