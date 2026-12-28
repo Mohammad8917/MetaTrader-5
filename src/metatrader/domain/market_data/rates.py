@@ -4,7 +4,6 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
 from enum import StrEnum
-from typing import cast
 
 
 class MarketTimeframe(StrEnum):
@@ -173,7 +172,6 @@ class MarketDataBatch:
         if self.completion_evidence is CompletionEvidence.IDENTIFIED:
             if current_open is None:
                 raise ValueError("identified completion evidence requires a current bar open time")
-            current_open = cast("datetime", current_open)
         elif current_open is not None:
             raise ValueError("current bar open time requires identified completion evidence")
 
@@ -192,7 +190,7 @@ class MarketDataBatch:
             if previous_open is not None and bar.open_time_utc <= previous_open:
                 raise ValueError("bar open times must be strictly increasing")
 
-            if self.completion_evidence is CompletionEvidence.IDENTIFIED:
+            if current_open is not None:
                 if bar.open_time_utc < current_open:
                     expected_completion = BarCompletion.CLOSED
                 elif bar.open_time_utc == current_open:
