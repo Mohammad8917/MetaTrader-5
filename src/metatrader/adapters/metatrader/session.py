@@ -104,7 +104,9 @@ class MetaTrader5SessionOwner:
             except Exception as exc:
                 raise MetaTrader5ConnectionError("MT5 initialize raised an exception") from exc
             if initialized is not True:
-                raise MetaTrader5ConnectionError(f"MT5 initialize failed: {last_error_message(api)}")
+                raise MetaTrader5ConnectionError(
+                    f"MT5 initialize failed: {last_error_message(api)}"
+                )
             primary_error: BaseException | None = None
             try:
                 yield api
