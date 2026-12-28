@@ -9,6 +9,7 @@ from metatrader.application.ports.market_data_observation import MarketDataObser
 from metatrader.domain.market_data.rates import (
     BarCompletion,
     CompletionEvidence,
+    HistoryCoverage,
     MarketDataBatch,
     MarketDataRequest,
     MarketTimeframe,
@@ -550,3 +551,61 @@ def test_batch_rejects_completion_inconsistent_with_current_marker(
 
 def test_market_data_port_exposes_read_only_observation_operation() -> None:
     assert callable(MarketDataObservationPort.observe_bars)
+
+
+def test_batch_defaults_history_coverage_to_unknown() -> None:
+    batch = MarketDataBatch(
+        request=_REQUEST,
+        bars=(),
+        retrieved_at_utc=_NOW,
+        completion_evidence=CompletionEvidence.UNAVAILABLE,
+    )
+
+    assert batch.history_coverage is HistoryCoverage.UNKNOWN
+
+
+def test_batch_rejects_invalid_history_coverage() -> None:
+    with pytest.raises(TypeError, match="HistoryCoverage"):
+        MarketDataBatch(
+            request=_REQUEST,
+            bars=(),
+            retrieved_at_utc=_NOW,
+            completion_evidence=CompletionEvidence.UNAVAILABLE,
+            history_coverage="complete",  # type: ignore[arg-type]
+        )
+
+
+@pytest.mark.parametrize("diagnostic", [None, "current marker unavailable"])
+def test_batch_accepts_optional_completion_diagnostic(diagnostic: str | None) -> None:
+    batch = MarketDataBatch(
+        request=_REQUEST,
+        bars=(),
+        retrieved_at_utc=_NOW,
+        completion_evidence=CompletionEvidence.UNAVAILABLE,
+        completion_diagnostic=diagnostic,
+    )
+
+    assert batch.completion_diagnostic == diagnostic
+
+
+@pytest.mark.parametrize("diagnostic", [42, True])
+def test_batch_rejects_non_text_completion_diagnostic(diagnostic: object) -> None:
+    with pytest.raises(TypeError, match="completion_diagnostic must be text"):
+        MarketDataBatch(
+            request=_REQUEST,
+            bars=(),
+            retrieved_at_utc=_NOW,
+            completion_evidence=CompletionEvidence.UNAVAILABLE,
+            completion_diagnostic=diagnostic,  # type: ignore[arg-type]
+        )
+
+
+def test_batch_rejects_blank_completion_diagnostic() -> None:
+    with pytest.raises(ValueError, match="completion_diagnostic must not be empty"):
+        MarketDataBatch(
+            request=_REQUEST,
+            bars=(),
+            retrieved_at_utc=_NOW,
+            completion_evidence=CompletionEvidence.UNAVAILABLE,
+            completion_diagnostic="  ",
+        )
