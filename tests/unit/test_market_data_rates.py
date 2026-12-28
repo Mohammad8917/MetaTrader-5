@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import UTC, datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone, tzinfo
 from decimal import Decimal
 
 import pytest
@@ -17,6 +17,11 @@ from metatrader.domain.market_data.rates import (
 _NOW = datetime(2026, 12, 28, 12, 0, tzinfo=UTC)
 _START = _NOW - timedelta(hours=2)
 _REQUEST = MarketDataRequest(" EURUSD.a ", MarketTimeframe.M5, _START, _NOW)
+
+
+class NullOffsetTimezone(tzinfo):
+    def utcoffset(self, _dt: datetime | None) -> timedelta | None:
+        return None
 
 
 def make_bar(
@@ -89,6 +94,13 @@ def test_request_rejects_non_datetime_range_values(value: object) -> None:
 def test_request_rejects_naive_start_time() -> None:
     with pytest.raises(ValueError, match="from_utc must be timezone-aware"):
         MarketDataRequest("EURUSD.a", MarketTimeframe.M5, _START.replace(tzinfo=None), _NOW)
+
+
+def test_request_rejects_timezone_with_no_utc_offset() -> None:
+    invalid_time = datetime(2026, 12, 28, 10, 0, tzinfo=NullOffsetTimezone())
+
+    with pytest.raises(ValueError, match="from_utc must be timezone-aware"):
+        MarketDataRequest("EURUSD.a", MarketTimeframe.M5, invalid_time, _NOW)
 
 
 def test_request_rejects_naive_end_time() -> None:
