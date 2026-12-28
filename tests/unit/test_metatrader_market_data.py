@@ -166,9 +166,7 @@ def test_adapter_returns_ordered_source_bars_and_preserves_source_fields() -> No
     assert batch.bars[0].real_volume == 0
     assert batch.bars[0].spread_points == 12
     assert batch.bars[0].open_time_utc == _START
-    assert api.initialize_calls == [
-        (("C:/MT5/terminal64.exe",), {"timeout": 2500})
-    ]
+    assert api.initialize_calls == [(("C:/MT5/terminal64.exe",), {"timeout": 2500})]
     assert api.range_calls == [("EURUSD.a", 5, _START, _NOW)]
     assert api.current_calls == [("EURUSD.a", 5, 0, 1)]
     assert api.shutdown_calls == 1
