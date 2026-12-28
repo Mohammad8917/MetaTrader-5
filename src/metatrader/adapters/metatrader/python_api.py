@@ -117,9 +117,7 @@ class MetaTrader5ObservationAdapter:
             except Exception as exc:
                 raise MetaTrader5ConnectionError("MT5 initialize raised an exception") from exc
             if initialized is not True:
-                raise MetaTrader5ConnectionError(
-                    f"MT5 initialize failed: {self._last_error(api)}"
-                )
+                raise MetaTrader5ConnectionError(f"MT5 initialize failed: {self._last_error(api)}")
             primary_error: BaseException | None = None
             try:
                 yield api
@@ -150,9 +148,7 @@ class MetaTrader5ObservationAdapter:
                 account_raw = session.account_info()
             except Exception as exc:
                 raise MetaTrader5ConnectionError("MT5 account_info query failed") from exc
-            account_info = (
-                None if account_raw is None else _to_mapping(account_raw, "account_info")
-            )
+            account_info = None if account_raw is None else _to_mapping(account_raw, "account_info")
 
             try:
                 symbols_raw = session.symbols_get()

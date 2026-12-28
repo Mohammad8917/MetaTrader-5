@@ -117,9 +117,7 @@ def test_explicit_terminal_path_is_used() -> None:
 
     adapter.capture_snapshot()
 
-    assert fake.initialize_calls == [
-        (("C:/MT5/terminal64.exe",), {"timeout": 15000})
-    ]
+    assert fake.initialize_calls == [(("C:/MT5/terminal64.exe",), {"timeout": 15000})]
 
 
 @pytest.mark.parametrize("timeout", [0, -1, float("nan"), float("inf"), True, "bad"])
