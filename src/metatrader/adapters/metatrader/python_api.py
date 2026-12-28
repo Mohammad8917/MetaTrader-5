@@ -57,6 +57,15 @@ def _to_mapping(value: object, field_name: str) -> Mapping[str, object]:
     raise MetaTrader5ConnectionError(f"MT5 {field_name} response has an unsupported shape")
 
 
+def _shutdown_session(api: MetaTrader5Api, primary_error: BaseException | None) -> None:
+    try:
+        api.shutdown()
+    except Exception as exc:
+        if primary_error is None:
+            raise MetaTrader5ConnectionError("MT5 shutdown failed") from exc
+        primary_error.add_note("MT5 shutdown also failed while another error was active")
+
+
 class MetaTrader5ObservationAdapter:
     """Read-only adapter over MetaQuotes' process-global MetaTrader5 Python API.
 
@@ -125,11 +134,7 @@ class MetaTrader5ObservationAdapter:
                 primary_error = exc
                 raise
             finally:
-                try:
-                    api.shutdown()
-                except Exception as exc:
-                    if primary_error is None:
-                        raise MetaTrader5ConnectionError("MT5 shutdown failed") from exc
+                _shutdown_session(api, primary_error)
 
     def capture_snapshot(self) -> TerminalSnapshot:
         api = self._load_api()

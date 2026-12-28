@@ -14,6 +14,7 @@ from metatrader.adapters.metatrader.python_api import (
     MetaTrader5ConnectionError,
     MetaTrader5DependencyError,
     MetaTrader5ObservationAdapter,
+    _shutdown_session,
 )
 
 
@@ -379,12 +380,14 @@ def test_inspect_non_text_symbol_does_not_attach() -> None:
     assert fake.initialize_calls == []
 
 
-def test_shutdown_failure_does_not_mask_direct_session_error() -> None:
+def test_shutdown_failure_is_attached_to_active_primary_error() -> None:
     fake = FakeMetaTrader5()
     fake.shutdown_error = RuntimeError("shutdown failure")
-    adapter = MetaTrader5ObservationAdapter(api=fake)
+    primary_error = MetaTrader5ConnectionError("primary failure")
 
-    with pytest.raises(MetaTrader5ConnectionError, match="primary failure"), adapter._session(fake):
-        raise MetaTrader5ConnectionError("primary failure")
+    _shutdown_session(fake, primary_error)
 
+    assert primary_error.__notes__ == [
+        "MT5 shutdown also failed while another error was active"
+    ]
     assert fake.shutdown_calls == 1
