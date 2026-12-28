@@ -19,6 +19,7 @@ from metatrader.domain.market_data.rates import (
     SourceBarObservation,
 )
 
+
 class MetaTrader5MarketDataApi(MetaTrader5SessionApi, Protocol):
     """Read-only MT5 API surface required for historical bar observations."""
 
@@ -78,9 +79,7 @@ def _read_row_field(row: object, field_name: str) -> object:
     try:
         return cast("object", getter(field_name))
     except (KeyError, IndexError, TypeError) as exc:
-        raise MetaTrader5MarketDataError(
-            f"MT5 rate row is missing field {field_name!r}"
-        ) from exc
+        raise MetaTrader5MarketDataError(f"MT5 rate row is missing field {field_name!r}") from exc
 
 
 def _parse_epoch_seconds(value: object, field_name: str) -> datetime:
@@ -198,9 +197,7 @@ class MetaTrader5MarketDataObservationAdapter:
                     "MT5 copy_rates_range raised an exception"
                 ) from exc
             if raw_rates is None:
-                raise MetaTrader5MarketDataError(
-                    f"MT5 copy_rates_range failed: {_last_error(api)}"
-                )
+                raise MetaTrader5MarketDataError(f"MT5 copy_rates_range failed: {_last_error(api)}")
             rows = _materialize_rows(raw_rates, "copy_rates_range")
             parsed_rates = tuple(_parse_rate_row(row) for row in rows)
 
