@@ -3,10 +3,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
-from enum import Enum
+from enum import StrEnum
 
 
-class MarketTimeframe(str, Enum):
+class MarketTimeframe(StrEnum):
     """Supported native MT5 chart periods, represented without API-specific integers."""
 
     M1 = "M1"
@@ -32,7 +32,7 @@ class MarketTimeframe(str, Enum):
     MN1 = "MN1"
 
 
-class BarCompletion(str, Enum):
+class BarCompletion(StrEnum):
     """Completion evidence for a source bar; UNKNOWN is never treated as closed."""
 
     CLOSED = "closed"
@@ -40,7 +40,7 @@ class BarCompletion(str, Enum):
     UNKNOWN = "unknown"
 
 
-class CompletionEvidence(str, Enum):
+class CompletionEvidence(StrEnum):
     """Whether the terminal's current-bar marker was successfully identified."""
 
     IDENTIFIED = "identified"
