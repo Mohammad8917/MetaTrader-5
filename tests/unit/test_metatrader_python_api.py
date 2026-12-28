@@ -387,7 +387,5 @@ def test_shutdown_failure_is_attached_to_active_primary_error() -> None:
 
     _shutdown_session(fake, primary_error)
 
-    assert primary_error.__notes__ == [
-        "MT5 shutdown also failed while another error was active"
-    ]
+    assert primary_error.__notes__ == ["MT5 shutdown also failed while another error was active"]
     assert fake.shutdown_calls == 1
