@@ -29,11 +29,13 @@ class FakeApi:
             self.initialize_calls.append((args, kwargs))
             if self.initialize_error is not None:
                 raise self.initialize_error
+            if self.initialize_result is not True:
+                return False
             self.active_sessions += 1
             self.maximum_active_sessions = max(
                 self.maximum_active_sessions, self.active_sessions
             )
-            return self.initialize_result is True
+            return True
 
     def shutdown(self) -> None:
         with self._state_lock:
