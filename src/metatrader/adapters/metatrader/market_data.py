@@ -19,10 +19,6 @@ from metatrader.domain.market_data.rates import (
     SourceBarObservation,
 )
 
-if TYPE_CHECKING:
-    from collections.abc import Sequence
-
-
 class MetaTrader5MarketDataApi(MetaTrader5SessionApi, Protocol):
     """Read-only MT5 API surface required for historical bar observations."""
 
