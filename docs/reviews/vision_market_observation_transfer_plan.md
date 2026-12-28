@@ -1,6 +1,6 @@
 # Controlled Vision and Market Observation Transfer
 
-**Status:** IN_PROGRESS — architecture gate only; no runtime capability is claimed.
+**Status:** IN_PROGRESS — shared MT5 session lifecycle implemented and CI-verified; market-data and visual runtime capabilities remain unimplemented; no live MT5 acceptance is claimed.
 **Baseline:** `main` at `6ad12fbd092d72ba06d433820bc519a3c7d4093a`.
 **Product authority:** `docs/PRODUCT_CAPABILITIES_NOTEBOOK.md` (27 sections).
 **Data contract authority:** `docs/product/market_data_requirements.md`.
