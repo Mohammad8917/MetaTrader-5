@@ -32,9 +32,7 @@ class FakeApi:
             if self.initialize_result is not True:
                 return False
             self.active_sessions += 1
-            self.maximum_active_sessions = max(
-                self.maximum_active_sessions, self.active_sessions
-            )
+            self.maximum_active_sessions = max(self.maximum_active_sessions, self.active_sessions)
             return True
 
     def shutdown(self) -> None:
@@ -77,9 +75,7 @@ def test_session_uses_path_and_timeout_and_always_shuts_down() -> None:
         assert active_api is api
         assert api.active_sessions == 1
 
-    assert api.initialize_calls == [
-        (("C:/MT5/terminal64.exe",), {"timeout": 4321})
-    ]
+    assert api.initialize_calls == [(("C:/MT5/terminal64.exe",), {"timeout": 4321})]
     assert api.shutdown_calls == 1
     assert api.active_sessions == 0
 
@@ -161,9 +157,7 @@ def test_shutdown_failure_does_not_mask_primary_exception() -> None:
             raise primary
 
     assert captured.value is primary
-    assert captured.value.__notes__ == [
-        "MT5 shutdown also failed while another error was active"
-    ]
+    assert captured.value.__notes__ == ["MT5 shutdown also failed while another error was active"]
     assert api.shutdown_calls == 1
 
 
