@@ -397,9 +397,7 @@ def test_adapter_uses_injected_shared_session_owner() -> None:
     adapter = MetaTrader5ObservationAdapter(api=fake, session_owner=owner)
 
     assert adapter.capture_snapshot().context.connected is True
-    assert fake.initialize_calls == [
-        (("C:/shared/terminal64.exe",), {"timeout": 4321})
-    ]
+    assert fake.initialize_calls == [(("C:/shared/terminal64.exe",), {"timeout": 4321})]
 
 
 def test_injected_session_owner_rejects_adapter_path_override() -> None:
