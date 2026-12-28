@@ -89,7 +89,9 @@ def _parse_epoch_seconds(value: object, field_name: str) -> datetime:
     try:
         return datetime.fromtimestamp(int(value), UTC)
     except (OverflowError, OSError, ValueError) as exc:
-        raise MetaTrader5MarketDataError(f"MT5 {field_name} is outside the supported range") from exc
+        raise MetaTrader5MarketDataError(
+            f"MT5 {field_name} is outside the supported range"
+        ) from exc
 
 
 def _parse_price(value: object, field_name: str) -> Decimal:
@@ -98,7 +100,9 @@ def _parse_price(value: object, field_name: str) -> Decimal:
     try:
         price = Decimal(str(value))
     except (InvalidOperation, TypeError, ValueError) as exc:
-        raise MetaTrader5MarketDataError(f"MT5 {field_name} cannot be converted to Decimal") from exc
+        raise MetaTrader5MarketDataError(
+            f"MT5 {field_name} cannot be converted to Decimal"
+        ) from exc
     if not price.is_finite():
         raise MetaTrader5MarketDataError(f"MT5 {field_name} must be finite")
     return price
@@ -190,7 +194,9 @@ class MetaTrader5MarketDataObservationAdapter:
                     request.to_utc,
                 )
             except Exception as exc:
-                raise MetaTrader5MarketDataError("MT5 copy_rates_range raised an exception") from exc
+                raise MetaTrader5MarketDataError(
+                    "MT5 copy_rates_range raised an exception"
+                ) from exc
             if raw_rates is None:
                 raise MetaTrader5MarketDataError(
                     f"MT5 copy_rates_range failed: {_last_error(api)}"
