@@ -93,7 +93,10 @@ def test_initialize_exception_is_wrapped_and_does_not_shutdown() -> None:
     api = FakeApi()
     api.initialize_error = RuntimeError("native failure")
 
-    with pytest.raises(MetaTrader5ConnectionError, match="initialize raised") as captured, MetaTrader5SessionOwner().session(api):
+    with (
+        pytest.raises(MetaTrader5ConnectionError, match="initialize raised") as captured,
+        MetaTrader5SessionOwner().session(api),
+    ):
         pytest.fail("session body must not run")
 
     assert isinstance(captured.value.__cause__, RuntimeError)
@@ -104,7 +107,10 @@ def test_initialize_false_reports_last_error_and_does_not_shutdown() -> None:
     api = FakeApi()
     api.initialize_result = False
 
-    with pytest.raises(MetaTrader5ConnectionError, match="controlled failure"), MetaTrader5SessionOwner().session(api):
+    with (
+        pytest.raises(MetaTrader5ConnectionError, match="controlled failure"),
+        MetaTrader5SessionOwner().session(api),
+    ):
         pytest.fail("session body must not run")
 
     assert api.shutdown_calls == 0
@@ -115,7 +121,10 @@ def test_initialize_non_boolean_truthy_value_is_rejected() -> None:
     api = FakeApi()
     api.initialize_result = 1
 
-    with pytest.raises(MetaTrader5ConnectionError, match="initialize failed"), MetaTrader5SessionOwner().session(api):
+    with (
+        pytest.raises(MetaTrader5ConnectionError, match="initialize failed"),
+        MetaTrader5SessionOwner().session(api),
+    ):
         pytest.fail("session body must not run")
 
     assert api.shutdown_calls == 0
@@ -126,7 +135,10 @@ def test_last_error_failure_is_reported_as_unavailable() -> None:
     api.initialize_result = False
     api.last_error_error = RuntimeError("diagnostic unavailable")
 
-    with pytest.raises(MetaTrader5ConnectionError, match="unavailable"), MetaTrader5SessionOwner().session(api):
+    with (
+        pytest.raises(MetaTrader5ConnectionError, match="unavailable"),
+        MetaTrader5SessionOwner().session(api),
+    ):
         pytest.fail("session body must not run")
 
 
@@ -134,7 +146,10 @@ def test_shutdown_failure_after_success_is_reported() -> None:
     api = FakeApi()
     api.shutdown_error = RuntimeError("shutdown failed")
 
-    with pytest.raises(MetaTrader5ConnectionError, match="shutdown failed") as captured, MetaTrader5SessionOwner().session(api):
+    with (
+        pytest.raises(MetaTrader5ConnectionError, match="shutdown failed") as captured,
+        MetaTrader5SessionOwner().session(api),
+    ):
         pass
 
     assert isinstance(captured.value.__cause__, RuntimeError)
@@ -147,7 +162,10 @@ def test_shutdown_failure_does_not_mask_primary_exception() -> None:
     api.shutdown_error = RuntimeError("shutdown failed")
     primary = ValueError("primary query failure")
 
-    with pytest.raises(ValueError, match="primary query failure") as captured, MetaTrader5SessionOwner().session(api):
+    with (
+        pytest.raises(ValueError, match="primary query failure") as captured,
+        MetaTrader5SessionOwner().session(api),
+    ):
         raise primary
 
     assert captured.value is primary
