@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 from threading import Lock
-from typing import TYPE_CHECKING, Protocol
+from typing import TYPE_CHECKING, Protocol, TypeVar
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Sequence
@@ -21,12 +21,18 @@ class MetaTrader5ConnectionError(RuntimeError):
     """Raised when the local terminal cannot provide a valid observation."""
 
 
-class MetaTrader5Api(Protocol):
-    """Minimal read-only surface required from the official MetaTrader5 module."""
+class MetaTrader5SessionApi(Protocol):
+    """Lifecycle surface required to acquire and release the process-global API."""
 
     def initialize(self, *args: object, **kwargs: object) -> bool: ...
 
     def shutdown(self) -> None: ...
+
+    def last_error(self) -> object: ...
+
+
+class MetaTrader5Api(MetaTrader5SessionApi, Protocol):
+    """Read-only metadata surface required from the official MetaTrader5 module."""
 
     def terminal_info(self) -> object | None: ...
 
@@ -34,17 +40,17 @@ class MetaTrader5Api(Protocol):
 
     def symbols_get(self) -> Sequence[object] | None: ...
 
-    def last_error(self) -> object: ...
+_ApiT = TypeVar("_ApiT", bound=MetaTrader5SessionApi)
 
 
-def _last_error(api: MetaTrader5Api) -> str:
+def _last_error(api: MetaTrader5SessionApi) -> str:
     try:
         return str(api.last_error())
     except Exception:
         return "unavailable"
 
 
-def _shutdown_session(api: MetaTrader5Api, primary_error: BaseException | None) -> None:
+def _shutdown_session(api: MetaTrader5SessionApi, primary_error: BaseException | None) -> None:
     try:
         api.shutdown()
     except Exception as exc:
@@ -89,7 +95,7 @@ class MetaTrader5SessionOwner:
         return self._timeout_ms
 
     @contextmanager
-    def session(self, api: MetaTrader5Api) -> Iterator[MetaTrader5Api]:
+    def session(self, api: _ApiT) -> Iterator[_ApiT]:
         """Acquire the global API lifecycle and release it on every exit path."""
         with _PROCESS_LOCK:
             args = (self._terminal_path,) if self._terminal_path is not None else ()
