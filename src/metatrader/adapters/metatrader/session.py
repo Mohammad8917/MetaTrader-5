@@ -8,7 +8,6 @@ if TYPE_CHECKING:
     from collections.abc import Iterator, Sequence
 
 
-
 _PROCESS_LOCK = Lock()
 _MAX_TIMEOUT_MS = 2_147_483_647
 
@@ -39,6 +38,7 @@ class MetaTrader5Api(MetaTrader5SessionApi, Protocol):
     def account_info(self) -> object | None: ...
 
     def symbols_get(self) -> Sequence[object] | None: ...
+
 
 _ApiT = TypeVar("_ApiT", bound=MetaTrader5SessionApi)
 
@@ -104,9 +104,7 @@ class MetaTrader5SessionOwner:
             except Exception as exc:
                 raise MetaTrader5ConnectionError("MT5 initialize raised an exception") from exc
             if initialized is not True:
-                raise MetaTrader5ConnectionError(
-                    f"MT5 initialize failed: {_last_error(api)}"
-                )
+                raise MetaTrader5ConnectionError(f"MT5 initialize failed: {_last_error(api)}")
             primary_error: BaseException | None = None
             try:
                 yield api
