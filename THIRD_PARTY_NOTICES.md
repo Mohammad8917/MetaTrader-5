@@ -13,3 +13,16 @@
 - The applicable MIT license text and attribution are preserved in `licenses/MIT-ta4j.txt`.
 
 The Python implementation adds immutable validated OHLC bars, Decimal prices, timezone-aware timestamps, asymmetric confirmation windows, bounded streaming state, deterministic plateau handling, and explicit pivot/confirmation indices. No ta4j strategy, trading, concurrency, cache, or broader framework code is copied.
+
+
+## Adapted generic development infrastructure
+
+The generic Python development-infrastructure configuration in this repository is adapted from the MIT-licensed [py-launch-blueprint](https://github.com/smorinlabs/py-launch-blueprint), reviewed at upstream commit `d3ada9f8cb609bdc748075c649f935b1240634ba`.
+
+- Upstream author/copyright holder: Steve Morin.
+- Upstream license: MIT; the license text is preserved at `licenses/MIT-py-launch-blueprint.txt`.
+- Internal tested reference implementation: [MetaTrader-53](https://github.com/Mohammad8917/MetaTrader-53), commit `7b0b51a48e8ff3679e17dffe80da89b80e9808d4`; its Windows CI and CodeQL runs succeeded on that exact commit.
+- Adapted scope: Python packaging/tool configuration, lock-based dependency management, Windows CI quality/security/build checks, CodeQL workflow, dependency update automation, and repository hygiene configuration.
+- No product source code, trading logic, analytical algorithms, MT5 adapter implementation, product architecture, or tests from the upstream template are copied. Project identity, package configuration, and architectural contracts are adapted to this repository.
+
+The upstream project and its license are recorded for provenance; the successful CI results of the internal reference repository do not replace independent verification in this repository.

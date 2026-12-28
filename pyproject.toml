@@ -1,0 +1,112 @@
+[project]
+name = "metatrader-5"
+version = "0.1.0"
+description = "Windows-first MetaTrader 5 application foundation"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = []
+classifiers = [
+  "Operating System :: Microsoft :: Windows",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
+  "Programming Language :: Python :: 3 :: Only",
+]
+
+[project.optional-dependencies]
+desktop = [
+  "mss==10.2.0",
+  "opencv-python-headless==5.1.0.95",
+  "pywinauto==0.6.9",
+]
+
+[dependency-groups]
+dev = [
+  "bandit>=1.9.4",
+  "import-linter>=2.0.0",
+  "mypy>=2.5.0",
+  "pip-audit>=2.9.0",
+  "pytest>=9.0.2",
+  "pytest-cov>=7.0.0",
+  "ruff>=0.17.6",
+  "uv_build>=0.13.12,<1.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.12,<1.0"]
+build-backend = "uv_build"
+
+[tool.uv]
+default-groups = ["dev"]
+
+[tool.uv.build-backend]
+module-name = "metatrader"
+module-root = "src"
+
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "C4", "UP", "ARG", "SIM", "TCH", "S", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = ["S101"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+line-ending = "lf"
+
+[tool.mypy]
+python_version = "3.13"
+mypy_path = "src"
+files = ["src/metatrader"]
+strict = true
+warn_unused_configs = true
+show_error_codes = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = "-ra --strict-config --strict-markers --cov=metatrader --cov-branch --cov-report=term-missing"
+markers = [
+  "integration: requires a real external component or service",
+  "slow: exceeds the fast local test budget",
+  "windows: requires Windows-specific behavior",
+]
+
+[tool.coverage.run]
+branch = true
+source = ["metatrader"]
+
+[tool.coverage.report]
+fail_under = 100
+show_missing = true
+skip_covered = false
+
+[tool.bandit]
+exclude_dirs = ["tests"]
+skips = []
+
+[tool.importlinter]
+root_package = "metatrader"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Domain remains independent of outer layers"
+type = "forbidden"
+source_modules = ["metatrader.domain"]
+forbidden_modules = [
+  "metatrader.application",
+  "metatrader.adapters",
+]
+
+[[tool.importlinter.contracts]]
+name = "Application depends only on domain and owned ports"
+type = "forbidden"
+source_modules = ["metatrader.application"]
+forbidden_modules = [
+  "metatrader.adapters",
+]
