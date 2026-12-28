@@ -10,6 +10,7 @@ from metatrader.adapters.metatrader.session import (
     MetaTrader5ConnectionError,
     MetaTrader5SessionApi,
     MetaTrader5SessionOwner,
+    last_error_message,
 )
 from metatrader.domain.market_data.rates import (
     BarCompletion,
@@ -46,13 +47,6 @@ class MetaTrader5MarketDataError(MetaTrader5ConnectionError):
 
 def _utc_now() -> datetime:
     return datetime.now(UTC)
-
-
-def _last_error(api: MetaTrader5SessionApi) -> str:
-    try:
-        return str(api.last_error())
-    except Exception:
-        return "unavailable"
 
 
 def _materialize_rows(raw: object, source_name: str) -> tuple[object, ...]:
@@ -197,7 +191,7 @@ class MetaTrader5MarketDataObservationAdapter:
                     "MT5 copy_rates_range raised an exception"
                 ) from exc
             if raw_rates is None:
-                raise MetaTrader5MarketDataError(f"MT5 copy_rates_range failed: {_last_error(api)}")
+                raise MetaTrader5MarketDataError(f"MT5 copy_rates_range failed: {last_error_message(api)}")
             rows = _materialize_rows(raw_rates, "copy_rates_range")
             parsed_rates = tuple(_parse_rate_row(row) for row in rows)
 
