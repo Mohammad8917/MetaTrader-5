@@ -92,6 +92,8 @@ def _parse_price(value: object, field_name: str) -> Decimal:
     if isinstance(value, bool) or not isinstance(value, (Real, Decimal)):
         raise MetaTrader5MarketDataError(f"MT5 {field_name} must be a real numeric value")
     try:
+        # MT5 transports prices as floats; this preserves their shortest decimal
+        # representation without claiming precision beyond the source API.
         price = Decimal(str(value))
     except (InvalidOperation, TypeError, ValueError) as exc:
         raise MetaTrader5MarketDataError(
@@ -203,7 +205,9 @@ class MetaTrader5MarketDataObservationAdapter:
                     "MT5 copy_rates_range raised an exception"
                 ) from exc
             if raw_rates is None:
-                raise MetaTrader5MarketDataError(f"MT5 copy_rates_range failed: {last_error_message(api)}")
+                raise MetaTrader5MarketDataError(
+                    f"MT5 copy_rates_range failed: {last_error_message(api)}"
+                )
             rows = _materialize_rows(raw_rates, "copy_rates_range")
             parsed_rates = tuple(_parse_rate_row(row) for row in rows)
 
