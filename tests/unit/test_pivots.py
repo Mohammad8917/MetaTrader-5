@@ -489,7 +489,7 @@ def test_confirmed_pivots_are_invariant_to_future_bar_mutations() -> None:
             for index in range(cutoff, len(bars))
         )
         mutated_events = collect(bars[:cutoff] + mutated_future)
-        assert tuple(
-            event for event in mutated_events if event.confirmation_index < cutoff
-        ) == expected_prefix_events
-
+        assert (
+            tuple(event for event in mutated_events if event.confirmation_index < cutoff)
+            == expected_prefix_events
+        )
