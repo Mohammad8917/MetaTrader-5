@@ -179,12 +179,14 @@ The destination already contains:
 - `TerminalContext`, `BrokerIdentity`, `InstrumentDescriptor`, and `TerminalSnapshot` in `src/metatrader/domain/market_data/terminal_context.py`.
 - `map_terminal_snapshot` in `src/metatrader/adapters/metatrader/metadata_mapper.py`, which maps an allowlisted subset of local terminal/account/symbol metadata and avoids retaining credentials and unrelated account fields.
 - `TerminalObservationPort` in `src/metatrader/application/ports/terminal_observation.py`, which defines read-only terminal metadata observation.
+- `MetaTrader5ObservationAdapter` in `src/metatrader/adapters/metatrader/python_api.py`, which implements the existing port using the official optional MetaTrader5 Python API, a process-global lock, bounded initialization, safe shutdown, and allowlisted metadata mapping. It does not expose order or position mutation methods.
 - `OHLCBar`, `ConfirmedPivot`, and `ConfirmedPivotDetector` in `src/metatrader/domain/analysis/pivots.py`, including Decimal OHLC values, timezone-aware timestamps, completed-bar checks, ordered input, and causal pivot confirmation.
 
 These components cover only their declared contracts. The current observation port exposes terminal snapshot and instrument metadata; it does not establish a bar-history or tick/quote acquisition contract. The current OHLC model is used by pivot analysis; it does not by itself establish historical data retrieval, volume semantics, feed-quality monitoring, persistence, or live MT5 data ingestion.
 
 The following remain unproven by the code inspected for this review and require separate implementation and acceptance evidence before being marked complete:
 
+- Live terminal attachment and metadata observation through `MetaTrader5ObservationAdapter`; offline fake-API tests do not prove a real terminal connection.
 - Live historical-bar acquisition and completeness reporting.
 - Tick/quote acquisition and source-specific field semantics.
 - Volume data acquisition and distinction between tick volume and real volume.

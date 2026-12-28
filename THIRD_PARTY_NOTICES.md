@@ -26,3 +26,19 @@ The generic Python development-infrastructure configuration in this repository i
 - No product source code, trading logic, analytical algorithms, MT5 adapter implementation, product architecture, or tests from the upstream template are copied. Project identity, package configuration, and architectural contracts are adapted to this repository.
 
 The upstream project and its license are recorded for provenance; the successful CI results of the internal reference repository do not replace independent verification in this repository.
+
+
+## Adapted read-only MetaTrader 5 Python adapter
+
+The read-only terminal-observation adapter adapts the process-global session serialization, attach/detach lifecycle, and fake-API testing seam from the MIT-licensed Vibe-Trading project. It is not a verbatim port; the implementation is constrained to the destination's existing observation port and metadata mapper.
+
+- Upstream project: https://github.com/HKUDS/Vibe-Trading
+- Reviewed commit: \`30accc2bdba99a27b91d9571acbf50ae20ded154\`
+- Relevant upstream files:
+  - \`agent/src/trading/connectors/mt5/_client.py\`
+  - \`agent/src/trading/connectors/mt5/reads.py\`
+  - \`agent/tests/test_mt5_connector.py\`
+- Upstream license: MIT; exact license text preserved at \`licenses/MIT-vibe-trading.txt\`.
+- Adapted scope: read-only terminal metadata observation, process-global API serialization, bounded initialization, safe shutdown, lazy optional SDK import, and fake API tests.
+- No order, position mutation, execution, risk-sizing, account credential, or portfolio code is copied.
+- Source dossier: \`docs/reviews/sources/vibe-trading-mt5-connector.md\`.
