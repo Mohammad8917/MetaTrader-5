@@ -377,3 +377,15 @@ def test_inspect_non_text_symbol_does_not_attach() -> None:
     )
     assert result is None
     assert fake.initialize_calls == []
+
+
+def test_shutdown_failure_does_not_mask_direct_session_error() -> None:
+    fake = FakeMetaTrader5()
+    fake.shutdown_error = RuntimeError("shutdown failure")
+    adapter = MetaTrader5ObservationAdapter(api=fake)
+
+    with pytest.raises(MetaTrader5ConnectionError, match="primary failure"):
+        with adapter._session(fake):
+            raise MetaTrader5ConnectionError("primary failure")
+
+    assert fake.shutdown_calls == 1
