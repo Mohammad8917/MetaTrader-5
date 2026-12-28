@@ -1,7 +1,11 @@
 from __future__ import annotations
 
-from collections.abc import Sequence
-from typing import Any, NamedTuple
+from typing import TYPE_CHECKING, Any, NamedTuple
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from metatrader.application.ports.terminal_observation import TerminalObservationPort
 
 import pytest
 
@@ -23,8 +27,6 @@ class AccountRecord(NamedTuple):
     company: str = "Example Broker"
     server: str = "Demo-Server"
     currency: str = "EUR"
-    login: int = 123456
-    password: str = "must-not-be-copied"
 
 
 class SymbolRecord(NamedTuple):
@@ -89,6 +91,14 @@ class FakeMetaTrader5:
 
 def test_capture_snapshot_maps_allowlisted_data_and_detaches() -> None:
     fake = FakeMetaTrader5()
+    credential_sentinel = "must-not-be-copied"
+    fake.account = {
+        "company": "Example Broker",
+        "server": "Demo-Server",
+        "currency": "EUR",
+        "login": 123456,
+        "password": credential_sentinel,
+    }
     snapshot = MetaTrader5ObservationAdapter(api=fake).capture_snapshot()
 
     assert snapshot.context.product == "MetaTrader 5"
@@ -96,14 +106,12 @@ def test_capture_snapshot_maps_allowlisted_data_and_detaches() -> None:
     assert snapshot.context.broker is not None
     assert snapshot.context.broker.server == "Demo-Server"
     assert snapshot.instruments[0].symbol == "EURUSD.a"
-    assert "must-not-be-copied" not in repr(snapshot)
+    assert credential_sentinel not in repr(snapshot)
     assert fake.initialize_calls == [((), {"timeout": 15000})]
     assert fake.shutdown_calls == 1
 
 
 def test_adapter_satisfies_existing_terminal_observation_port() -> None:
-    from metatrader.application.ports.terminal_observation import TerminalObservationPort
-
     fake = FakeMetaTrader5()
     port: TerminalObservationPort = MetaTrader5ObservationAdapter(api=fake)
 
