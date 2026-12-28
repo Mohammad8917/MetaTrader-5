@@ -48,6 +48,14 @@ class CompletionEvidence(StrEnum):
     MALFORMED = "malformed"
 
 
+class HistoryCoverage(StrEnum):
+    """Evidence about whether the returned history spans the full requested range."""
+
+    UNKNOWN = "unknown"
+    COMPLETE = "complete"
+    LIMITED = "limited"
+
+
 def _normalize_utc_datetime(value: datetime, field_name: str) -> datetime:
     if not isinstance(value, datetime):
         raise TypeError(f"{field_name} must be a datetime")
@@ -153,6 +161,8 @@ class MarketDataBatch:
     retrieved_at_utc: datetime
     completion_evidence: CompletionEvidence
     current_bar_open_time_utc: datetime | None = None
+    history_coverage: HistoryCoverage = HistoryCoverage.UNKNOWN
+    completion_diagnostic: str | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.request, MarketDataRequest):
@@ -161,6 +171,13 @@ class MarketDataBatch:
             raise TypeError("bars must be a tuple")
         if not isinstance(self.completion_evidence, CompletionEvidence):
             raise TypeError("completion_evidence must be a CompletionEvidence")
+        if not isinstance(self.history_coverage, HistoryCoverage):
+            raise TypeError("history_coverage must be a HistoryCoverage")
+        if self.completion_diagnostic is not None:
+            if not isinstance(self.completion_diagnostic, str):
+                raise TypeError("completion_diagnostic must be text when supplied")
+            if not self.completion_diagnostic.strip():
+                raise ValueError("completion_diagnostic must not be empty")
         retrieved_at = _normalize_utc_datetime(self.retrieved_at_utc, "retrieved_at_utc")
 
         current_open = self.current_bar_open_time_utc
