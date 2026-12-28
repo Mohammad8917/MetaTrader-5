@@ -43,7 +43,7 @@ class MetaTrader5Api(MetaTrader5SessionApi, Protocol):
 _ApiT = TypeVar("_ApiT", bound=MetaTrader5SessionApi)
 
 
-def _last_error(api: MetaTrader5SessionApi) -> str:
+def last_error_message(api: MetaTrader5SessionApi) -> str:
     try:
         return str(api.last_error())
     except Exception:
@@ -104,7 +104,7 @@ class MetaTrader5SessionOwner:
             except Exception as exc:
                 raise MetaTrader5ConnectionError("MT5 initialize raised an exception") from exc
             if initialized is not True:
-                raise MetaTrader5ConnectionError(f"MT5 initialize failed: {_last_error(api)}")
+                raise MetaTrader5ConnectionError(f"MT5 initialize failed: {last_error_message(api)}")
             primary_error: BaseException | None = None
             try:
                 yield api
