@@ -223,33 +223,33 @@ class MetaTrader5MarketDataObservationAdapter:
                 evidence = CompletionEvidence.MALFORMED
                 current_open = None
 
-            bars: list[SourceBarObservation] = []
-            for rate in parsed_rates:
-                open_time, open_price, high, low, close, tick_volume, spread, real_volume = rate
-                if current_open is None:
-                    completion = BarCompletion.UNKNOWN
-                elif open_time < current_open:
-                    completion = BarCompletion.CLOSED
-                else:
-                    completion = BarCompletion.PROVISIONAL
-                bars.append(
-                    SourceBarObservation(
-                        symbol=request.symbol,
-                        timeframe=request.timeframe,
-                        open_time_utc=open_time,
-                        open=open_price,
-                        high=high,
-                        low=low,
-                        close=close,
-                        tick_volume=tick_volume,
-                        spread_points=spread,
-                        real_volume=real_volume,
-                        completion=completion,
-                        retrieved_at_utc=retrieved_at,
-                    )
-                )
-
             try:
+                bars: list[SourceBarObservation] = []
+                for rate in parsed_rates:
+                    open_time, open_price, high, low, close, tick_volume, spread, real_volume = rate
+                    if current_open is None:
+                        completion = BarCompletion.UNKNOWN
+                    elif open_time < current_open:
+                        completion = BarCompletion.CLOSED
+                    else:
+                        completion = BarCompletion.PROVISIONAL
+                    bars.append(
+                        SourceBarObservation(
+                            symbol=request.symbol,
+                            timeframe=request.timeframe,
+                            open_time_utc=open_time,
+                            open=open_price,
+                            high=high,
+                            low=low,
+                            close=close,
+                            tick_volume=tick_volume,
+                            spread_points=spread,
+                            real_volume=real_volume,
+                            completion=completion,
+                            retrieved_at_utc=retrieved_at,
+                        )
+                    )
+
                 return MarketDataBatch(
                     request=request,
                     bars=tuple(bars),
