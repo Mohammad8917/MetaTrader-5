@@ -9,6 +9,8 @@ import pytest
 from metatrader.adapters.metatrader.market_data import (
     MetaTrader5MarketDataError,
     MetaTrader5MarketDataObservationAdapter,
+    _materialize_rows,
+    _read_row_field,
 )
 from metatrader.adapters.metatrader.session import MetaTrader5SessionOwner
 from metatrader.domain.market_data.rates import (
@@ -554,3 +556,13 @@ def test_adapter_uses_generator_history_without_reordering_it() -> None:
     batch = make_adapter(api).observe_bars(_REQUEST)
 
     assert [bar.open_time_utc for bar in batch.bars] == [_START, _CURRENT]
+
+
+def test_materialize_rows_rejects_none_directly() -> None:
+    with pytest.raises(MetaTrader5MarketDataError, match="returned None"):
+        _materialize_rows(None, "test source")
+
+
+def test_read_row_field_rejects_non_callable_getter() -> None:
+    with pytest.raises(MetaTrader5MarketDataError, match="does not support named fields"):
+        _read_row_field(NonCallableGetter(), "time")
