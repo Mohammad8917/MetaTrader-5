@@ -22,8 +22,6 @@ def _python_files(layer: str) -> list[Path]:
 
 def _package_parts(path: Path) -> tuple[str, ...]:
     relative_parts = path.relative_to(_SOURCE_ROOT).with_suffix("").parts
-    if relative_parts[-1] == "__init__":
-        return relative_parts[:-1]
     return relative_parts[:-1]
 
 
@@ -47,7 +45,7 @@ def _imported_modules(path: Path) -> set[str]:
             continue
 
         parent_length = len(package_parts) - (node.level - 1)
-        if parent_length < 0:
+        if parent_length < 1:
             raise AssertionError(f"Invalid relative import in {path}: level={node.level}")
 
         resolved_parts = package_parts[:parent_length]
@@ -86,14 +84,4 @@ def test_inner_layers_do_not_import_outer_layers(layer: str) -> None:
                 f"{path.relative_to(_SOURCE_ROOT.parent)} imports "
                 f"{imported_module!r}; {layer!r} must not depend on "
                 f"{', '.join(forbidden_prefixes)}."
-            )
-
-
-def test_application_ports_remain_independent_of_metatrader_adapters() -> None:
-    ports_root = _PACKAGE_ROOT / "application" / "ports"
-    for path in sorted(ports_root.rglob("*.py")):
-        for imported_module in _imported_modules(path):
-            assert not _matches_prefix(imported_module, "metatrader.adapters"), (
-                f"{path.relative_to(_SOURCE_ROOT.parent)} imports "
-                f"{imported_module!r}; application ports must not depend on adapters."
             )
