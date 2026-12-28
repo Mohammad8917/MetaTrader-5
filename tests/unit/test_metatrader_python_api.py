@@ -389,3 +389,28 @@ def test_shutdown_failure_is_attached_to_active_primary_error() -> None:
 
     assert primary_error.__notes__ == ["MT5 shutdown also failed while another error was active"]
     assert fake.shutdown_calls == 1
+
+
+def test_adapter_uses_injected_shared_session_owner() -> None:
+    fake = FakeMetaTrader5()
+    owner = python_api.MetaTrader5SessionOwner("C:/shared/terminal64.exe", 4321)
+    adapter = MetaTrader5ObservationAdapter(api=fake, session_owner=owner)
+
+    assert adapter.capture_snapshot().context.connected is True
+    assert fake.initialize_calls == [
+        (("C:/shared/terminal64.exe",), {"timeout": 4321})
+    ]
+
+
+def test_injected_session_owner_rejects_adapter_path_override() -> None:
+    owner = python_api.MetaTrader5SessionOwner("C:/shared/terminal64.exe")
+
+    with pytest.raises(ValueError, match="configured on session_owner"):
+        MetaTrader5ObservationAdapter("C:/other/terminal64.exe", session_owner=owner)
+
+
+def test_injected_session_owner_rejects_adapter_timeout_override() -> None:
+    owner = python_api.MetaTrader5SessionOwner()
+
+    with pytest.raises(ValueError, match="configured on session_owner"):
+        MetaTrader5ObservationAdapter(timeout_seconds=10.0, session_owner=owner)
