@@ -207,8 +207,16 @@ def test_adapter_accepts_empty_history_without_fabricating_bars() -> None:
         ([{"bad": 1}], None, CompletionEvidence.MALFORMED),
         ([{"time": True}], None, CompletionEvidence.MALFORMED),
         ([{"time": 1.5}], None, CompletionEvidence.MALFORMED),
-        ([{"time": int((_NOW + timedelta(minutes=1)).timestamp())}], None, CompletionEvidence.MALFORMED),
-        ([{"time": int(_CURRENT.timestamp())}, {"time": int(_CURRENT.timestamp())}], None, CompletionEvidence.MALFORMED),
+        (
+            [{"time": int((_NOW + timedelta(minutes=1)).timestamp())}],
+            None,
+            CompletionEvidence.MALFORMED,
+        ),
+        (
+            [{"time": int(_CURRENT.timestamp())}, {"time": int(_CURRENT.timestamp())}],
+            None,
+            CompletionEvidence.MALFORMED,
+        ),
         (None, RuntimeError("current bar query failed"), CompletionEvidence.UNAVAILABLE),
     ],
 )
@@ -497,7 +505,14 @@ def test_adapter_wraps_clock_exception_and_shuts_down() -> None:
     assert api.shutdown_calls == 1
 
 
-@pytest.mark.parametrize("clock_value", ["now", _NOW.replace(tzinfo=None), datetime(2026, 12, 28, 12, tzinfo=NullOffsetTimezone())])
+@pytest.mark.parametrize(
+    "clock_value",
+    [
+        "now",
+        _NOW.replace(tzinfo=None),
+        datetime(2026, 12, 28, 12, tzinfo=NullOffsetTimezone()),
+    ],
+)
 def test_adapter_rejects_invalid_clock_result(clock_value: object) -> None:
     api = FakeMarketApi()
 
