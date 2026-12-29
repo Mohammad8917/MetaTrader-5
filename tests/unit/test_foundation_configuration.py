@@ -58,10 +58,11 @@ def test_windows_ci_covers_all_required_python_series() -> None:
     assert "uv python install 3.16.0a3" in workflow
     assert "uv python find 3.16.0a3" in workflow
     assert "Core tests on Python 3.16 prerelease" in workflow
-    assert (
-        'uv run --no-project --python "$env:PYTHON_EXE" --with "pytest==9.2.0" --with "pytest-cov==7.1.0" pytest'
-        in workflow
+    expected_pytest_command = (
+        'uv run --no-project --python "$env:PYTHON_EXE" '
+        '--with "pytest==9.2.0" --with "pytest-cov==7.1.0" pytest'
     )
+    assert expected_pytest_command in workflow
     assert 'uv sync --locked --python "$env:PYTHON_EXE" --extra desktop --group dev' in workflow
     assert "PYTHON_EXE=$python" in workflow
 
