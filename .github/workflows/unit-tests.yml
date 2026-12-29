@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.13", "3.14", "3.15"]
+        python-version: ["3.13", "3.14", "3.15", "3.16-dev"]
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
@@ -41,21 +41,22 @@ jobs:
         shell: pwsh
         run: |
           $actual = python -c "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')"
-          if ($actual -ne '${{ matrix.python-version }}') { throw "Expected Python ${{ matrix.python-version }}, got $actual" }
+          $expected = '${{ matrix.python-version }}'.Split('-')[0]
+          if ($actual -ne $expected) { throw "Expected Python $expected (matrix: ${{ matrix.python-version }}), got $actual" }
       - name: Verify committed lock consistency
         run: uv lock --check
       - name: Install locked environment
-        run: uv sync --locked --python "${{ matrix.python-version }}" --extra desktop --group dev
+        run: uv sync --locked --python "${{ matrix.python-version == '3.16-dev' && '3.16' || matrix.python-version }}" --extra desktop --group dev
       - name: Verify formatting
-        run: uv run --locked --python "${{ matrix.python-version }}" ruff format --check .
+        run: uv run --locked --python "${{ matrix.python-version == '3.16-dev' && '3.16' || matrix.python-version }}" ruff format --check .
       - name: Lint
-        run: uv run --locked --python "${{ matrix.python-version }}" ruff check .
+        run: uv run --locked --python "${{ matrix.python-version == '3.16-dev' && '3.16' || matrix.python-version }}" ruff check .
       - name: Type check
-        run: uv run --locked --python "${{ matrix.python-version }}" mypy src/metatrader
+        run: uv run --locked --python "${{ matrix.python-version == '3.16-dev' && '3.16' || matrix.python-version }}" mypy src/metatrader
       - name: Verify architecture boundaries
-        run: uv run --locked --python "${{ matrix.python-version }}" lint-imports
+        run: uv run --locked --python "${{ matrix.python-version == '3.16-dev' && '3.16' || matrix.python-version }}" lint-imports
       - name: Unit and architecture tests
-        run: uv run --locked --python "${{ matrix.python-version }}" pytest
+        run: uv run --locked --python "${{ matrix.python-version == '3.16-dev' && '3.16' || matrix.python-version }}" pytest
 
   security-and-build:
     if: ${{ !contains(github.event.head_commit.message, '[lock-bootstrap]') }}
