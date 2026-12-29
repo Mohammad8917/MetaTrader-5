@@ -175,9 +175,7 @@ def test_registry_app_path_blank_default_value_is_skipped(
         def EnumKey(self, _key: _RegistryKey, _index: int) -> str:
             raise OSError("no uninstall entries")
 
-        def QueryValueEx(
-            self, key: _RegistryKey, value_name: str | None
-        ) -> tuple[Any, int]:
+        def QueryValueEx(self, key: _RegistryKey, value_name: str | None) -> tuple[Any, int]:
             if key.path.endswith(r"App Paths\terminal64.exe") and value_name is None:
                 return "  ", 1
             raise OSError("registry value not found")
