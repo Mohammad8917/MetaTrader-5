@@ -63,19 +63,27 @@ jobs:
       - name: Install locked desktop environment
         if: matrix.python-version != '3.16.0a3'
         run: uv sync --locked --python "$env:PYTHON_EXE" --extra desktop --group dev
-      - name: Install locked core environment for Python 3.16 prerelease
-        if: matrix.python-version == '3.16.0a3'
-        run: uv sync --locked --python "$env:PYTHON_EXE" --group dev
       - name: Verify formatting
+        if: matrix.python-version != '3.16.0a3'
         run: uv run --locked ruff format --check .
       - name: Lint
+        if: matrix.python-version != '3.16.0a3'
         run: uv run --locked ruff check .
       - name: Type check
+        if: matrix.python-version != '3.16.0a3'
         run: uv run --locked mypy src/metatrader
       - name: Verify architecture boundaries
+        if: matrix.python-version != '3.16.0a3'
         run: uv run --locked lint-imports
       - name: Unit and architecture tests
+        if: matrix.python-version != '3.16.0a3'
         run: uv run --locked pytest
+      - name: Core tests on Python 3.16 prerelease
+        if: matrix.python-version == '3.16.0a3'
+        shell: pwsh
+        run: |
+          $env:PYTHONPATH = Join-Path $PWD "src"
+          uv run --no-project --python "$env:PYTHON_EXE" --with "pytest==9.2.0" --with "pytest-cov==7.1.0" pytest
 
   security-and-build:
     if: ${{ !contains(github.event.head_commit.message, '[lock-bootstrap]') }}
