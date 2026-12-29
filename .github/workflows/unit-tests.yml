@@ -21,41 +21,69 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.13", "3.14", "3.15"]
+        python-version: ["3.13", "3.14", "3.15", "3.16.0a3"]
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - name: Set up Python
-        uses: actions/setup-python@v7.1.0
-        with:
-          python-version: ${{ matrix.python-version }}
       - name: Install uv
         uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e
         with:
           version: "0.14.0"
           enable-cache: true
           cache-dependency-glob: uv.lock
+      - name: Set up stable Python
+        if: matrix.python-version != '3.16.0a3'
+        uses: actions/setup-python@v7.1.0
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Set up Python 3.16 prerelease with uv
+        if: matrix.python-version == '3.16.0a3'
+        shell: pwsh
+        run: |
+          uv python install 3.16.0a3
+          $python = uv python find 3.16.0a3
+          if ($LASTEXITCODE -ne 0 -or -not $python) { throw "Python 3.16.0a3 was not installed" }
+          Add-Content $env:GITHUB_ENV "PYTHON_EXE=$python"
+      - name: Record stable Python executable
+        if: matrix.python-version != '3.16.0a3'
+        shell: pwsh
+        run: |
+          $python = python -c "import sys; print(sys.executable)"
+          Add-Content $env:GITHUB_ENV "PYTHON_EXE=$python"
       - name: Verify interpreter
         shell: pwsh
         run: |
-          $actual = python -c "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')"
-          if ($actual -ne '${{ matrix.python-version }}') { throw "Expected Python ${{ matrix.python-version }}, got $actual" }
+          $actual = & $env:PYTHON_EXE -c "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')"
+          $expected = '${{ matrix.python-version }}'.Substring(0, 4)
+          if ($actual -ne $expected) { throw "Expected Python $expected (matrix: ${{ matrix.python-version }}), got $actual" }
       - name: Verify committed lock consistency
         run: uv lock --check
-      - name: Install locked environment
-        run: uv sync --locked --python "${{ matrix.python-version }}" --extra desktop --group dev
+      - name: Install locked desktop environment
+        if: matrix.python-version != '3.16.0a3'
+        run: uv sync --locked --python "$env:PYTHON_EXE" --extra desktop --group dev
       - name: Verify formatting
-        run: uv run --locked --python "${{ matrix.python-version }}" ruff format --check .
+        if: matrix.python-version != '3.16.0a3'
+        run: uv run --locked ruff format --check .
       - name: Lint
-        run: uv run --locked --python "${{ matrix.python-version }}" ruff check .
+        if: matrix.python-version != '3.16.0a3'
+        run: uv run --locked ruff check .
       - name: Type check
-        run: uv run --locked --python "${{ matrix.python-version }}" mypy src/metatrader
+        if: matrix.python-version != '3.16.0a3'
+        run: uv run --locked mypy src/metatrader
       - name: Verify architecture boundaries
-        run: uv run --locked --python "${{ matrix.python-version }}" lint-imports
+        if: matrix.python-version != '3.16.0a3'
+        run: uv run --locked lint-imports
       - name: Unit and architecture tests
-        run: uv run --locked --python "${{ matrix.python-version }}" pytest
+        if: matrix.python-version != '3.16.0a3'
+        run: uv run --locked pytest
+      - name: Core tests on Python 3.16 prerelease
+        if: matrix.python-version == '3.16.0a3'
+        shell: pwsh
+        run: |
+          $env:PYTHONPATH = Join-Path $PWD "src"
+          uv run --no-project --python "$env:PYTHON_EXE" --with "pytest==9.2.0" --with "pytest-cov==7.1.0" pytest
 
   security-and-build:
     if: ${{ !contains(github.event.head_commit.message, '[lock-bootstrap]') }}
