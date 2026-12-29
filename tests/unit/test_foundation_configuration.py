@@ -55,10 +55,11 @@ def test_windows_ci_covers_all_required_python_series() -> None:
     workflow = WORKFLOW_FILE.read_text(encoding="utf-8")
     assert "runs-on: windows-latest" in workflow
     assert 'python-version: ["3.13", "3.14", "3.15", "3.16-dev"]' in workflow
-    assert (
-        "uv sync --locked --python \"${{ matrix.python-version == '3.16-dev' && '3.16' || matrix.python-version }}\" --extra desktop --group dev"
-        in workflow
+    uv_python_selector = "${{ matrix.python-version == '3.16-dev' && '3.16' || matrix.python-version }}"
+    expected_sync_command = (
+        f'uv sync --locked --python "{uv_python_selector}" --extra desktop --group dev'
     )
+    assert expected_sync_command in workflow
     assert "UV_PYTHON_PREFERENCE: only-system" in workflow
 
 
