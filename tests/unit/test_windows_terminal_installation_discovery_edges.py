@@ -4,9 +4,10 @@ import builtins
 import sys
 from pathlib import Path
 from types import ModuleType
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-import pytest
+if TYPE_CHECKING:
+    import pytest
 
 from metatrader.adapters.windows.terminal_installation_discovery import (
     WindowsTerminalInstallationDiscovery,
@@ -56,17 +57,17 @@ def test_registry_child_open_failure_is_ignored(
         def __init__(self) -> None:
             super().__init__("winreg")
 
-        def OpenKey(self, hive: str, path: str, reserved: int, access: int) -> _Key:
+        def OpenKey(self, _hive: str, path: str, _reserved: int, _access: int) -> _Key:
             if path.endswith(r"\Uninstall"):
                 return _Key(path)
             raise OSError("child key inaccessible")
 
-        def EnumKey(self, key: _Key, index: int) -> str:
+        def EnumKey(self, _key: _Key, index: int) -> str:
             if index == 0:
                 return "MT5"
             raise OSError("end of keys")
 
-        def QueryValueEx(self, key: object, value_name: str | None) -> tuple[str, int]:
+        def QueryValueEx(self, _key: object, _value_name: str | None) -> tuple[str, int]:
             raise OSError("no value")
 
     monkeypatch.setitem(sys.modules, "winreg", BrokenChildRegistry())
@@ -77,7 +78,7 @@ def test_registry_child_open_failure_is_ignored(
 def test_registry_query_value_rejects_non_string_and_blank_values() -> None:
     class Registry:
         @staticmethod
-        def QueryValueEx(key: object, value_name: str | None) -> tuple[object, int]:
+        def QueryValueEx(_key: object, value_name: str | None) -> tuple[object, int]:
             if value_name == "number":
                 return 42, 1
             if value_name == "blank":

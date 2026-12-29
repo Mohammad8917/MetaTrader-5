@@ -4,9 +4,10 @@ import builtins
 import sys
 from pathlib import Path
 from types import ModuleType
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-import pytest
+if TYPE_CHECKING:
+    import pytest
 
 from metatrader.adapters.windows.terminal_installation_discovery import (
     WindowsTerminalInstallationDiscovery,
@@ -158,7 +159,7 @@ def test_registry_failures_are_non_fatal(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     class BrokenRegistry(_FakeWinReg):
-        def OpenKey(self, hive: str, path: str, reserved: int, access: int) -> _RegistryKey:
+        def OpenKey(self, _hive: str, _path: str, _reserved: int, _access: int) -> _RegistryKey:
             raise OSError("registry unavailable")
 
     fake_registry = BrokenRegistry(Path("unused") / "terminal64.exe", Path("unused"))

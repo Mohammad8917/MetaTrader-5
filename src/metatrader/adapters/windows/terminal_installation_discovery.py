@@ -2,8 +2,11 @@ from __future__ import annotations
 
 import os
 import re
-from collections.abc import Iterator, Mapping
+from typing import TYPE_CHECKING
 from pathlib import Path
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator, Mapping
 
 from metatrader.application.ports.terminal_installation_discovery import (
     InstallationSource,
