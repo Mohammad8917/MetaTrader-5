@@ -168,6 +168,26 @@ def test_registry_failures_are_non_fatal(
     assert WindowsTerminalInstallationDiscovery({}).discover_installations() == ()
 
 
+def test_registry_app_path_blank_default_value_is_skipped(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class BlankAppPathRegistry(_FakeWinReg):
+        def EnumKey(self, _key: _RegistryKey, _index: int) -> str:
+            raise OSError("no uninstall entries")
+
+        def QueryValueEx(
+            self, key: _RegistryKey, value_name: str | None
+        ) -> tuple[Any, int]:
+            if key.path.endswith(r"App Paths\terminal64.exe") and value_name is None:
+                return "  ", 1
+            raise OSError("registry value not found")
+
+    fake_registry = BlankAppPathRegistry(Path("unused") / "terminal64.exe", Path("unused"))
+    monkeypatch.setitem(sys.modules, "winreg", fake_registry)
+
+    assert WindowsTerminalInstallationDiscovery({}).discover_installations() == ()
+
+
 def test_origin_file_supports_utf8_utf16_and_rejects_malformed_content(
     tmp_path: Path,
 ) -> None:
@@ -211,6 +231,9 @@ def test_origin_scan_requires_metaquotes_hash_folder_and_existing_executable(
     (missing_executable_directory / "origin.txt").write_text(
         str(tmp_path / "not-installed"), encoding="utf-8"
     )
+    malformed_origin_directory = terminal_data / "fedcba9876543210fedcba9876543210"
+    malformed_origin_directory.mkdir()
+    (malformed_origin_directory / "origin.txt").write_bytes(b"\xff")
 
     candidates = WindowsTerminalInstallationDiscovery(
         {"APPDATA": str(app_data)}
