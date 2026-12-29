@@ -89,8 +89,7 @@ def test_registry_query_value_rejects_non_string_and_blank_values() -> None:
     )
     assert WindowsTerminalInstallationDiscovery._query_string(Registry(), object(), "blank") is None
     assert (
-        WindowsTerminalInstallationDiscovery._query_string(Registry(), object(), "missing")
-        is None
+        WindowsTerminalInstallationDiscovery._query_string(Registry(), object(), "missing") is None
     )
 
 
