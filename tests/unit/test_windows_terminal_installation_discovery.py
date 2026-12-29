@@ -50,9 +50,7 @@ class _FakeWinReg(ModuleType):
             return "MetaTrader 5"
         raise OSError("no more registry entries")
 
-    def QueryValueEx(
-        self, key: _RegistryKey, value_name: str | None
-    ) -> tuple[Any, int]:
+    def QueryValueEx(self, key: _RegistryKey, value_name: str | None) -> tuple[Any, int]:
         if key.path.endswith(r"\MetaTrader 5") and value_name == "InstallLocation":
             return str(self.install_directory), 1
         if key.path.endswith(r"\MetaTrader 5") and value_name == "DisplayIcon":
@@ -173,15 +171,22 @@ def test_origin_file_supports_utf8_utf16_and_rejects_malformed_content(
     tmp_path: Path,
 ) -> None:
     expected = tmp_path / "MT5"
-    assert WindowsTerminalInstallationDiscovery._decode_origin_path(
-        str(expected).encode("utf-8")
-    ) == expected
-    assert WindowsTerminalInstallationDiscovery._decode_origin_path(
-        b"\xef\xbb\xbf" + str(expected).encode("utf-8")
-    ) == expected
-    assert WindowsTerminalInstallationDiscovery._decode_origin_path(
-        b"\xff\xfe" + str(expected).encode("utf-16-le")
-    ) == expected
+    assert (
+        WindowsTerminalInstallationDiscovery._decode_origin_path(str(expected).encode("utf-8"))
+        == expected
+    )
+    assert (
+        WindowsTerminalInstallationDiscovery._decode_origin_path(
+            b"\xef\xbb\xbf" + str(expected).encode("utf-8")
+        )
+        == expected
+    )
+    assert (
+        WindowsTerminalInstallationDiscovery._decode_origin_path(
+            b"\xff\xfe" + str(expected).encode("utf-16-le")
+        )
+        == expected
+    )
     assert WindowsTerminalInstallationDiscovery._decode_origin_path(b"\xff") is None
     assert WindowsTerminalInstallationDiscovery._decode_origin_path(b"") is None
     assert WindowsTerminalInstallationDiscovery._decode_origin_path(b"bad\x00path") is None
@@ -196,14 +201,10 @@ def test_origin_scan_requires_metaquotes_hash_folder_and_existing_executable(
     data_directory = terminal_data / "0123456789abcdef0123456789ABCDEF"
     data_directory.mkdir(parents=True)
     executable = _make_terminal(tmp_path / "Custom MT5")
-    (data_directory / "origin.txt").write_text(
-        str(executable.parent), encoding="utf-8"
-    )
+    (data_directory / "origin.txt").write_text(str(executable.parent), encoding="utf-8")
     invalid_directory = terminal_data / "not-a-hash"
     invalid_directory.mkdir()
-    (invalid_directory / "origin.txt").write_text(
-        str(tmp_path / "missing"), encoding="utf-8"
-    )
+    (invalid_directory / "origin.txt").write_text(str(tmp_path / "missing"), encoding="utf-8")
     missing_executable_directory = terminal_data / "abcdef0123456789abcdef0123456789"
     missing_executable_directory.mkdir()
     (missing_executable_directory / "origin.txt").write_text(
@@ -222,29 +223,35 @@ def test_origin_scan_requires_metaquotes_hash_folder_and_existing_executable(
 def test_origin_scan_ignores_missing_appdata_and_unreadable_tree(
     tmp_path: Path,
 ) -> None:
-    assert list(
-        WindowsTerminalInstallationDiscovery({})._origin_installation_directories()
-    ) == []
-    assert list(
-        WindowsTerminalInstallationDiscovery(
-            {"APPDATA": str(tmp_path / "missing")}
-        )._origin_installation_directories()
-    ) == []
+    assert list(WindowsTerminalInstallationDiscovery({})._origin_installation_directories()) == []
+    assert (
+        list(
+            WindowsTerminalInstallationDiscovery(
+                {"APPDATA": str(tmp_path / "missing")}
+            )._origin_installation_directories()
+        )
+        == []
+    )
 
 
 def test_display_icon_parser_handles_supported_and_invalid_values(tmp_path: Path) -> None:
     executable = tmp_path / "Meta Trader" / "terminal64.exe"
-    assert WindowsTerminalInstallationDiscovery._display_icon_executable(
-        f'"{executable}",0'
-    ) == executable
-    assert WindowsTerminalInstallationDiscovery._display_icon_executable(
-        f"{executable},0"
-    ) == executable
+    assert (
+        WindowsTerminalInstallationDiscovery._display_icon_executable(f'"{executable}",0')
+        == executable
+    )
+    assert (
+        WindowsTerminalInstallationDiscovery._display_icon_executable(f"{executable},0")
+        == executable
+    )
     assert WindowsTerminalInstallationDiscovery._display_icon_executable(None) is None
     assert WindowsTerminalInstallationDiscovery._display_icon_executable('"unterminated') is None
-    assert WindowsTerminalInstallationDiscovery._display_icon_executable(
-        str(tmp_path / "terminal.exe")
-    ) is None
+    assert (
+        WindowsTerminalInstallationDiscovery._display_icon_executable(
+            str(tmp_path / "terminal.exe")
+        )
+        is None
+    )
 
 
 def test_candidate_filter_rejects_wrong_name_missing_file_and_symlink(

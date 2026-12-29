@@ -13,9 +13,7 @@ from metatrader.application.ports.terminal_installation_discovery import (
 _ORIGIN_DIRECTORY_PATTERN = re.compile(r"[0-9a-fA-F]{32}\Z")
 _TERMINAL_EXECUTABLE = "terminal64.exe"
 _UNINSTALL_KEY = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"
-_APP_PATHS_KEY = (
-    r"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\terminal64.exe"
-)
+_APP_PATHS_KEY = r"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\terminal64.exe"
 
 
 class WindowsTerminalInstallationDiscovery:
@@ -96,9 +94,7 @@ class WindowsTerminalInstallationDiscovery:
                 with winreg.OpenKey(  # type: ignore[attr-defined]
                     hive, f"{_UNINSTALL_KEY}\\{subkey_name}", 0, access
                 ) as subkey:
-                    install_location = self._query_string(
-                        winreg, subkey, "InstallLocation"
-                    )
+                    install_location = self._query_string(winreg, subkey, "InstallLocation")
                     if install_location is not None:
                         yield Path(install_location), InstallationSource.REGISTRY_UNINSTALL
 

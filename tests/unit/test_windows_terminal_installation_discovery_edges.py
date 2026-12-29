@@ -56,9 +56,7 @@ def test_registry_child_open_failure_is_ignored(
         def __init__(self) -> None:
             super().__init__("winreg")
 
-        def OpenKey(
-            self, hive: str, path: str, reserved: int, access: int
-        ) -> _Key:
+        def OpenKey(self, hive: str, path: str, reserved: int, access: int) -> _Key:
             if path.endswith(r"\Uninstall"):
                 return _Key(path)
             raise OSError("child key inaccessible")
@@ -86,15 +84,14 @@ def test_registry_query_value_rejects_non_string_and_blank_values() -> None:
                 return "  ", 1
             raise OSError("missing")
 
-    assert WindowsTerminalInstallationDiscovery._query_string(
-        Registry(), object(), "number"
-    ) is None
-    assert WindowsTerminalInstallationDiscovery._query_string(
-        Registry(), object(), "blank"
-    ) is None
-    assert WindowsTerminalInstallationDiscovery._query_string(
-        Registry(), object(), "missing"
-    ) is None
+    assert (
+        WindowsTerminalInstallationDiscovery._query_string(Registry(), object(), "number") is None
+    )
+    assert WindowsTerminalInstallationDiscovery._query_string(Registry(), object(), "blank") is None
+    assert (
+        WindowsTerminalInstallationDiscovery._query_string(Registry(), object(), "missing")
+        is None
+    )
 
 
 def test_immediate_child_scan_handles_inaccessible_root_and_child(
@@ -182,8 +179,11 @@ def test_candidate_file_check_handles_os_errors(
 
 def test_standard_root_selection_omits_empty_environment_values() -> None:
     assert list(WindowsTerminalInstallationDiscovery({})._standard_roots()) == []
-    assert list(
-        WindowsTerminalInstallationDiscovery(
-            {"ProgramW6432": "", "ProgramFiles": "", "LOCALAPPDATA": ""}
-        )._standard_roots()
-    ) == []
+    assert (
+        list(
+            WindowsTerminalInstallationDiscovery(
+                {"ProgramW6432": "", "ProgramFiles": "", "LOCALAPPDATA": ""}
+            )._standard_roots()
+        )
+        == []
+    )
