@@ -78,6 +78,9 @@ def test_standard_roots_find_only_immediate_terminal64_executables(tmp_path: Pat
     wrong_name = program_files / "Wrong" / "terminal.exe"
     wrong_name.parent.mkdir(parents=True)
     wrong_name.write_bytes(b"not-mt5")
+    direct_file = program_files / "not-a-directory"
+    program_files.mkdir(parents=True, exist_ok=True)
+    direct_file.write_bytes(b"ignored")
 
     discovery = WindowsTerminalInstallationDiscovery(
         {
@@ -245,7 +248,7 @@ def test_display_icon_parser_handles_supported_and_invalid_values(tmp_path: Path
 
 
 def test_candidate_filter_rejects_wrong_name_missing_file_and_symlink(
-    tmp_path: Path,
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     assert not WindowsTerminalInstallationDiscovery._is_candidate_executable(
         tmp_path / "terminal.exe"
@@ -254,13 +257,18 @@ def test_candidate_filter_rejects_wrong_name_missing_file_and_symlink(
         tmp_path / "terminal64.exe"
     )
 
-    target = _make_terminal(tmp_path / "target")
     link = tmp_path / "link" / "terminal64.exe"
-    link.parent.mkdir()
-    try:
-        link.symlink_to(target)
-    except OSError:
-        pytest.skip("Symlink creation is not permitted by this Windows environment")
+    original_is_file = Path.is_file
+    original_is_symlink = Path.is_symlink
+
+    def existing_link(self: Path) -> bool:
+        return True if self == link else original_is_file(self)
+
+    def symlink(self: Path) -> bool:
+        return True if self == link else original_is_symlink(self)
+
+    monkeypatch.setattr(Path, "is_file", existing_link)
+    monkeypatch.setattr(Path, "is_symlink", symlink)
     assert not WindowsTerminalInstallationDiscovery._is_candidate_executable(link)
 
 
