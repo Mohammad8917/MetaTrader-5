@@ -54,15 +54,11 @@ def test_branch_coverage_is_a_hundred_percent_gate() -> None:
 def test_windows_ci_covers_all_required_python_series() -> None:
     workflow = WORKFLOW_FILE.read_text(encoding="utf-8")
     assert "runs-on: windows-latest" in workflow
-    assert 'python-version: ["3.13", "3.14", "3.15", "3.16-dev"]' in workflow
-    uv_python_selector = (
-        "${{ matrix.python-version == '3.16-dev' && '3.16' || matrix.python-version }}"
-    )
-    expected_sync_command = (
-        f'uv sync --locked --python "{uv_python_selector}" --extra desktop --group dev'
-    )
-    assert expected_sync_command in workflow
-    assert "UV_PYTHON_PREFERENCE: only-system" in workflow
+    assert 'python-version: ["3.13", "3.14", "3.15", "3.16.0a3"]' in workflow
+    assert "uv python install 3.16.0a3" in workflow
+    assert "uv python find 3.16.0a3" in workflow
+    assert 'uv sync --locked --python "$env:PYTHON_EXE" --extra desktop --group dev' in workflow
+    assert "PYTHON_EXE=$python" in workflow
 
 
 def test_ci_runs_security_and_distribution_checks() -> None:
